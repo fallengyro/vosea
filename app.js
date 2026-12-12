@@ -358,6 +358,7 @@
       rae_lookup_as_base: "«{typed}» quedó como el uso reflexivo de «{inf}».",
       rae_lookup_respelled: "Se escribe «{inf}» (escribiste «{typed}»).",
       rae_lookup_regular_forms: "La RAE no trae su conjugación: completé la regular, revisala.",
+      rae_lookup_impersonal: "Es impersonal: solo lleva la forma impersonal (graniza, granizó), sin personas ni imperativo.",
       rae_lookup_as_se: "Se usa con -se: quedó como «{inf}».",
       rae_lookup_pair_have: "Ya tenés «{base}»: al guardar, «{typed}» se suma a «{base}» como su uso reflexivo.",
       label_reflexive_definition: "Definición («{inf}»)",
@@ -1836,6 +1837,7 @@
       rae_lookup_as_base: "“{typed}” is now the reflexive use of “{inf}”.",
       rae_lookup_respelled: "It’s spelled “{inf}” (you typed “{typed}”).",
       rae_lookup_regular_forms: "RAE has no conjugation for it: I filled in the regular one, please check it.",
+      rae_lookup_impersonal: "It's impersonal: it only has the impersonal form (graniza, granizó), no persons or imperative.",
       rae_lookup_as_se: "It’s used with -se: saved as “{inf}”.",
       rae_lookup_pair_have: "You already have “{base}”: saving adds “{typed}” to “{base}” as its reflexive use.",
       label_reflexive_definition: "Definition (“{inf}”)",
@@ -6513,7 +6515,7 @@
   // the page, the console says which ones, and the page fetches a fresh copy
   // of itself once (VOSEA_BUILD has to match index.html's vosea-build meta;
   // both go up with sw.js's CACHE_NAME).
-  var VOSEA_BUILD = "237";
+  var VOSEA_BUILD = "238";
   var elMissing = [];
   Object.keys(el).forEach(function (k) {
     if (el[k]) return;
@@ -11193,6 +11195,39 @@
   // llamá"), which isn't a plain prefix and isn't attempted — left blank for
   // a human to type, same philosophy as never auto-setting f-irregularity.
   var IMPERATIVO_REFLEXIVE_PRONOUNS = { vos: "te", usted: "se", nosotros: "nos", ustedes: "se" };
+  // Weather-type verbs (2026-12-05, mason: "granizar … populated all
+  // personal tenses and pronouns. This is something that we specifically
+  // planned to avoid"): they keep only the impersonal row (graniza,
+  // granizó), no yo / vos / imperativo. dle-lookup says so (`impersonal`);
+  // before it's redeployed, this short list stands in.
+  var IMPERSONAL_VERBS = { llover: 1, lloviznar: 1, garuar: 1, nevar: 1, neviscar: 1, granizar: 1, diluviar: 1, tronar: 1, relampaguear: 1, escarchar: 1 };
+  function lookupSaysImpersonal(data, term) {
+    if (data && typeof data.impersonal === "boolean") return data.impersonal;
+    return !!IMPERSONAL_VERBS[norm(term || "")];
+  }
+  // Fills the impersonal row from the 3rd person singular, and empties the
+  // person cells and imperativo that hold exactly what the lookup would have
+  // put there (an earlier lookup), so anything typed by hand stays.
+  function fillImpersonalFromRae(forms) {
+    var cleared = false;
+    TENSES.concat(SUBJ_TENSES).forEach(function (t) {
+      var row = forms[t.key] || {};
+      var inp = document.getElementById("f-impersonal-" + t.key);
+      if (inp && !inp.value && row.el) inp.value = row.el;
+      PERSONS.forEach(function (p) {
+        var c = document.getElementById("f-" + t.key + "-" + p.key);
+        if (c && c.value && row[p.key] && norm(c.value) === norm(row[p.key])) { c.value = ""; cleared = true; }
+      });
+    });
+    var imper = forms.imperativo || {};
+    IMPERATIVE_PERSONS.forEach(function (p) {
+      var c = document.getElementById("f-imperativo-" + p.key);
+      if (c && c.value && imper[p.key] && norm(c.value) === norm(imper[p.key])) { c.value = ""; cleared = true; }
+    });
+    return cleared;
+  }
+  window.voseaImpersonal = { says: lookupSaysImpersonal, fill: fillImpersonalFromRae }; // tests
+
   function fillConjugationCellsFromRae(forms, reflexive) {
     PERSONS.forEach(function (p) {
       TENSES.concat(SUBJ_TENSES).forEach(function (t) {
@@ -11334,6 +11369,12 @@
           // (2026-11-19) RAE has no conjugation for it (a word it doesn't
           // list): the regular one, flagged for a check
           var hasForms = data.forms && Object.keys(data.forms).some(function (k) { var f = data.forms[k]; return f && typeof f === "object" && Object.keys(f).some(function (p) { return f[p]; }); });
+          if (!reflexiveNow && lookupSaysImpersonal(data, term)) {
+            var impSrc = hasForms ? data.forms : regularFormsFor(term);
+            if (impSrc) fillImpersonalFromRae(impSrc);
+            if (!hasForms && impSrc) { fillIfEmpty(el.fGerundio, impSrc.gerundio); fillIfEmpty(el.fParticipio, impSrc.participio); }
+            msg += " " + t("rae_lookup_impersonal");
+          } else {
           if (!hasForms) {
             var reg = regularFormsFor(term.replace(/se$/i, ""));
             if (reg) {
@@ -11348,6 +11389,8 @@
           if (data.forms && raeFormsLookIrregular(data.forms, term, reflexiveNow)) {
             msg += " " + t("rae_lookup_maybe_irregular");
           }
+          }
+          renderFormIrregularity();
         } else if (isPhrase) {
           fillIfEmpty(el.pfDefinition, data.definition);
           fillIfEmpty(el.pfNotes, data.notes);
