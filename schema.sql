@@ -4232,3 +4232,14 @@ where i.item_type = 'verb' and vosea_norm(i.data->>'infinitive') = vosea_norm(m.
   and (m.mu = 'estandar' or (m.mu = 'reflexivo' and coalesce((i.data->>'reflexive_use')::boolean, false))
        or (m.mu = 'dativo' and coalesce((i.data->>'gustar_like')::boolean, false)));
 commit;
+
+-- ===========================================================================
+-- 2026-12-12 — Frases in the premium voices (commit 225)
+-- ===========================================================================
+-- mason: "let's build both. i'll do the phrases now and then start through
+-- the temas". Each person's phrases are different, so a finished «Frases»
+-- unit also keeps the texts it made; the app looks a card's text up there.
+-- Only the tts Edge Function writes it (service key). Safe to run twice.
+-- ===========================================================================
+
+alter table public.voice_units add column if not exists texts jsonb;

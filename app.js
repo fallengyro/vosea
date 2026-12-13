@@ -1124,6 +1124,15 @@
       el_mine_title: "Mis líneas",
       el_mine_note: "Tus propias líneas (una escena oculta en escenas.js): sus tarjetas suenan con esta voz cuando están hechas.",
       el_mine_go: "Generar Mis líneas (≈ {k} créditos)",
+      el_frases_title: "Frases",
+      el_frases_note: "Tus frases (las tuyas y las de las listas que tenés activas) en Valeria y Agustín, sin etiqueta de tono. Las que ya dice una escena no se repiten. Una frase nueva se agrega la próxima vez que generes.",
+      el_frases_count: "{have} de {total} hechas",
+      el_frases_go: "Generar Frases (≈ {k} créditos)",
+      el_frases_sql: "Falta el SQL de Frases (pending_2026-12-12_frases.sql) y volver a publicar la función tts.",
+      el_temas_title: "Temas",
+      el_temas_note: "Las oraciones de los Temas en Valeria y Agustín, en el orden del Camino, Tema por Tema (las dos voces juntas). Se detiene en el 90 % como las escenas.",
+      el_temas_go: "Generar Temas en orden (≈ {k} créditos)",
+      el_temas_left: "{n} Temas por hacer · {c} caracteres (≈ {k} créditos)",
       el_oido_title: "Al oído: respuestas de las escenas",
       el_oido_note: "La mejor respuesta de cada paso de las escenas, para Al oído: en castellano con Valeria y Agustín, y la traducción literal en inglés con Adam.",
       el_oido_es: "Respuestas · castellano",
@@ -2603,6 +2612,15 @@
       el_mine_title: "My lines",
       el_mine_note: "Your own lines (a hidden scene in escenas.js): their cards play in this voice once they're made.",
       el_mine_go: "Generate My lines (≈ {k} credits)",
+      el_frases_title: "Phrases",
+      el_frases_note: "Your phrases (yours and those in the lists you have on) in Valeria and Agustín, with no mood tag. Phrases a scene already says aren't made again. A new phrase is added the next time you generate.",
+      el_frases_count: "{have} of {total} made",
+      el_frases_go: "Generate Phrases (≈ {k} credits)",
+      el_frases_sql: "The Phrases SQL (pending_2026-12-12_frases.sql) and redeploying the tts function are still needed.",
+      el_temas_title: "Temas",
+      el_temas_note: "The Temas' sentences in Valeria and Agustín, in Camino order, one Tema at a time (both voices together). Stops at 90 % like the scenes.",
+      el_temas_go: "Generate Temas in order (≈ {k} credits)",
+      el_temas_left: "{n} Temas to make · {c} characters (≈ {k} credits)",
       el_oido_title: "Al oído: scene answers",
       el_oido_note: "The best answer of every scene step, for Al oído: in Spanish with Valeria and Agustín, and the literal English with Adam.",
       el_oido_es: "Answers · Spanish",
@@ -4623,6 +4641,8 @@
         var pa = uNode("div", "form-actions"); pa.appendChild(pgo); sec.appendChild(pa);
       }
     }
+    renderElevenFrases(sec, st, busy);
+    renderElevenTemas(sec, st, busy, run);
     var actions = uNode("div", "form-actions");
     var go = uNode("button", "btn-primary", busy ? t("el_stop") : t("el_go"));
     go.type = "button"; go.id = "el-go";
@@ -4632,6 +4652,69 @@
     sec.appendChild(actions);
     if (run && run.msg) sec.appendChild(uNode("p", run.bad ? "usage-problem" : "warm-progress", run.msg));
     if (run && run.low && !run.running) sec.appendChild(elOverBox(run.low));
+  }
+  // «Frases» (2026-12-12): made / total per voice, one button for both
+  function renderElevenFrases(sec, st, busy) {
+    var fu = frasesUnits(), per = {}, todoChars = 0, todo = [];
+    fu.forEach(function (u) {
+      var m = frasesMade[u.vk] || {}, p = per[u.vk] || (per[u.vk] = { have: 0, total: 0 });
+      u.texts.forEach(function (tx) { p.total++; if (m[tx]) p.have++; else todoChars += elevenSpoken(tx, "").length; });
+      if (elevenUnitsReady[u.vk + "|frases|" + u.role] !== u.sig) todo.push(u);
+    });
+    sec.appendChild(uNode("h5", "el-sub", t("el_frases_title")));
+    sec.appendChild(uNode("p", "usage-note", t("el_frases_note")));
+    var ul = uNode("ul", "el-units el-frases");
+    PREMIUM_ES_VOICES.forEach(function (vk) {
+      if (!ELEVEN_VOICES[vk]) return;
+      var p = per[vk] || { have: 0, total: 0 }, done = p.total && p.have >= p.total;
+      var li = uNode("li", "el-unit" + (done ? " is-ready" : ""));
+      li.setAttribute("data-unit", "frases|" + vk);
+      li.appendChild(uNode("span", "el-unit-n", ELEVEN_VOICES[vk].label));
+      li.appendChild(uNode("span", "count", (done ? "✓ " : "") + t("el_frases_count", { have: progNum(p.have), total: progNum(p.total) })));
+      ul.appendChild(li);
+    });
+    sec.appendChild(ul);
+    if (!frasesSqlOk) { sec.appendChild(uNode("p", "usage-problem el-frases-sql", t("el_frases_sql"))); return; }
+    if (!todo.length) return;
+    var go = uNode("button", "btn-secondary", t("el_frases_go", { k: progNum(elCredits(todoChars)) }));
+    go.type = "button"; go.id = "el-frases-go";
+    go.disabled = busy || !st.limit || !!st.error || !elevenVoicesSql;
+    go.addEventListener("click", function () {
+      if (!window.confirm(t("el_oido_confirm", { what: t("el_frases_title"), k: progNum(elCredits(todoChars)) }))) return;
+      elevenRun(frasesUnits());
+    });
+    var a = uNode("div", "form-actions"); a.appendChild(go); sec.appendChild(a);
+  }
+  // «Temas» (2026-12-12): one row per Tema (both voices), in Camino order
+  function renderElevenTemas(sec, st, busy, run) {
+    var units = temaUnits(), rows = {}, order = [], todoN = 0, todoChars = 0;
+    units.forEach(function (u) {
+      if (!rows[u.tema]) { rows[u.tema] = { name: u.name.split(" · ")[0], units: [] }; order.push(u.tema); }
+      rows[u.tema].units.push(u);
+    });
+    var ul = uNode("ul", "el-units el-temas");
+    order.forEach(function (id) {
+      var r = rows[id], ready = 0, n = 0, chars = 0;
+      r.units.forEach(function (u) { if (elevenUnitsReady[u.vk + "|" + u.sc.id + "|" + u.role] === u.sig) ready++; else { chars += u.chars; } n = u.texts.length; });
+      var all = ready === r.units.length;
+      if (!all) { todoN++; todoChars += chars; }
+      var li = uNode("li", "el-unit" + (all ? " is-ready" : "") + (run && run.cur === "tema|" + id ? " is-now" : ""));
+      li.setAttribute("data-unit", "tema|" + id);
+      li.appendChild(uNode("span", "el-unit-n", r.name));
+      li.appendChild(uNode("span", "count", all ? "✓ " + t("el_ready") : (ready ? ready + "/" + r.units.length + " · " : "") + t("el_unit_cost", { n: progNum(n), c: progNum(chars) })));
+      li.title = t("el_unit_credits", { k: progNum(elCredits(chars)) });
+      ul.appendChild(li);
+    });
+    sec.appendChild(uNode("h5", "el-sub", t("el_temas_title")));
+    sec.appendChild(uNode("p", "usage-note", t("el_temas_note")));
+    sec.appendChild(uNode("p", "usage-note el-temas-left", todoN ? t("el_temas_left", { n: progNum(todoN), c: progNum(todoChars), k: progNum(elCredits(todoChars)) }) : t("el_all_done")));
+    sec.appendChild(ul);
+    if (!todoN) return;
+    var go = uNode("button", "btn-secondary", t("el_temas_go", { k: progNum(elCredits(todoChars)) }));
+    go.type = "button"; go.id = "el-temas-go";
+    go.disabled = busy || !st.limit || !!st.error || !elevenVoicesSql;
+    go.addEventListener("click", function () { elevenRun(temaUnits()); });
+    var a = uNode("div", "form-actions"); a.appendChild(go); sec.appendChild(a);
   }
   // Stopped at the cutoff: what's really left, what it would use, and
   // «Generar igual» (on past the 90 %; if even the real credits don't cover
@@ -4684,7 +4767,7 @@
     }
     function doUnit(u) {
       var name = elevenUnitName(u);
-      run.cur = u.sc.id + "|" + u.role;
+      run.cur = u.tema ? "tema|" + u.tema : u.sc.id + "|" + u.role;
       say("el_checking", { unit: name });
       var vk = u.vk;
       var items = u.texts.map(function (tx) { var it = { text: tx, tag: u.tag, take: elevenTakeOf(vk, u.tag, tx), voice: "eleven:" + vk }; if (u.lang === "en") it.lang = "en"; return it; });
@@ -4731,8 +4814,11 @@
           return Promise.all([worker(), worker(), worker()]).then(function () {
             if (failed) throw failed;
             if (run.stop) return false;
-            return elCall({ action: "eleven_unit_done", voice: vk, scene: u.sc.id, role: u.role, sig: u.sig, tag: u.tag, clips: items.length, chars: u.chars }).then(function () {
+            var doneBody = { action: "eleven_unit_done", voice: vk, scene: u.sc.id, role: u.role, sig: u.sig, tag: u.tag, clips: items.length, chars: u.chars };
+            if (u.storeTexts) doneBody.texts = u.texts; // Frases: which texts are made
+            return elCall(doneBody).then(function () {
               elevenUnitsReady[vk + "|" + u.sc.id + "|" + u.role] = u.sig;
+              if (u.storeTexts) frasesAddMade(vk, u.texts);
               run.finished++;
               return true;
             });
@@ -6515,7 +6601,7 @@
   // the page, the console says which ones, and the page fetches a fresh copy
   // of itself once (VOSEA_BUILD has to match index.html's vosea-build meta;
   // both go up with sw.js's CACHE_NAME).
-  var VOSEA_BUILD = "238";
+  var VOSEA_BUILD = "239";
   var elMissing = [];
   Object.keys(el).forEach(function (k) {
     if (el[k]) return;
@@ -8434,6 +8520,85 @@
     return out;
   }
   window.voseaOidoUnits = function () { return oidoUnits(); }; // tests
+
+  // ---- Frases and Temas in the premium voices (2026-12-12) ----
+  // mason, with credits to use before they reset: "let's build both. i'll do
+  // the phrases now and then start through the temas". No mood tag (like Al
+  // oído): the sentence isn't a character's. Both play wherever a card or a
+  // speaker button says that exact Spanish (premiumIndex).
+  var PREMIUM_ES_VOICES = ["valeria", "agustin"];
+  // Temas: one unit per Tema and voice, in Camino order, the two voices of a
+  // Tema one after the other. Fixed content, so a unit's sig says it's made
+  // (voice_units scene "tema-<id>", role "es").
+  function temaPremiumTopics() {
+    var order = [], seen = {};
+    CAMINO.forEach(function (L) { L.groups.forEach(function (g) { g.temas.forEach(function (id) { if (!seen[id]) { seen[id] = true; order.push(id); } }); }); });
+    TOPICS.forEach(function (tp) { if (!seen[tp.id]) { seen[tp.id] = true; order.push(tp.id); } });
+    return order.map(topicById).filter(function (tp) { return tp && tp.type === "pack" && (tp.items || []).length; });
+  }
+  var temaUnitMemo = {};
+  function temaUnit(tp, vk) {
+    var mk = vk + "|" + tp.id;
+    if (temaUnitMemo[mk]) return temaUnitMemo[mk];
+    var seen = {}, texts = [];
+    tp.items.forEach(function (it) { var tx = topicPlain(String(it.es || "")).trim(); if (tx && tx.length <= 480 && !seen[tx]) { seen[tx] = true; texts.push(tx); } });
+    var chars = 0;
+    texts.forEach(function (tx) { chars += elevenSpoken(tx, "").length; });
+    return (temaUnitMemo[mk] = {
+      vk: vk, sc: { id: "tema-" + tp.id }, role: "es", tag: "", texts: texts, chars: chars, lang: "es", tema: tp.id,
+      name: topicText(tp.name) + " · " + ELEVEN_VOICES[vk].label,
+      sig: elevenFnv(ELEVEN_VER + "\n" + vk + "\n\ntema\n" + texts.join("\n"))
+    });
+  }
+  function temaUnits() {
+    var out = [];
+    temaPremiumTopics().forEach(function (tp) { PREMIUM_ES_VOICES.forEach(function (vk) { if (ELEVEN_VOICES[vk]) out.push(temaUnit(tp, vk)); }); });
+    return out;
+  }
+  window.voseaTemaUnits = function () { return temaUnits().map(function (u) { return u.vk + "|" + u.sc.id + "|" + u.texts.length + "|" + u.chars; }); }; // tests
+  // Frases: your collection changes, and each person's is different, so a
+  // finished unit also stores the texts it made (voice_units.texts) and the
+  // cards look a text up there. The phrases go into 16 groups by a hash of
+  // the text, so a new phrase only reopens its own group.
+  var frasesMade = {};      // vk -> { text: true }, from voice_units.texts
+  var frasesSqlOk = true;   // false until voice_units has the texts column
+  function frasesBucket(tx) { var h = 0x811c9dc5; for (var i = 0; i < tx.length; i++) { h ^= tx.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return "f" + (h % 16).toString(16); }
+  function frasesTexts(vk) {
+    var base = premiumBaseIndex(), seen = {}, out = [];
+    (allPhrases || []).forEach(function (e) {
+      var tx = String((e && e.data && e.data.phrase) || "").trim();
+      if (!tx || seen[tx] || tx.length > 480 || tx.indexOf("+") !== -1) return;
+      seen[tx] = true;
+      if ((base[tx] || []).some(function (x) { return x.vk === vk; })) return; // a scene already says it in this voice
+      out.push(tx);
+    });
+    return out.sort();
+  }
+  function frasesUnits() {
+    var out = [];
+    PREMIUM_ES_VOICES.forEach(function (vk) {
+      if (!ELEVEN_VOICES[vk]) return;
+      var groups = {};
+      frasesTexts(vk).forEach(function (tx) { var b = frasesBucket(tx); (groups[b] || (groups[b] = [])).push(tx); });
+      Object.keys(groups).sort().forEach(function (b) {
+        var texts = groups[b], chars = 0;
+        texts.forEach(function (tx) { chars += elevenSpoken(tx, "").length; });
+        out.push({
+          vk: vk, sc: { id: "frases" }, role: b, tag: "", texts: texts, chars: chars, lang: "es", storeTexts: true,
+          name: t("el_frases_title") + " · " + ELEVEN_VOICES[vk].label,
+          sig: elevenFnv(ELEVEN_VER + "\n" + vk + "\n\nfrases\n" + texts.join("\n"))
+        });
+      });
+    });
+    return out;
+  }
+  window.voseaFrasesUnits = function () { return frasesUnits().map(function (u) { return u.vk + "|" + u.role + "|" + u.texts.length; }); }; // tests
+  window.voseaFrasesMade = function (m) { if (m) { frasesMade = m; frasesMadeRev++; } return frasesMade; }; // tests
+  function frasesAddMade(vk, texts) {
+    var m = frasesMade[vk] || (frasesMade[vk] = {});
+    texts.forEach(function (tx) { m[String(tx).trim()] = true; });
+    frasesMadeRev++;
+  }
   // ================= Al oído: the player (2026-10-28) =================
   // mason's picks: it started from Hoy, and moved to Configuración
   // (2026-10-29: "it messes up the flow of hoy"); a session is the scenes you pick
@@ -10840,25 +11005,43 @@
   // Anything else, or a clip that can't be fetched, plays in Elena / Tomás
   // as before. Built from the finished premium units (voice_units), so it
   // only points at clips that exist; nothing is ever made from a card.
-  var premiumIdx = null, premiumIdxFor = null;
-  function premiumIndex() {
-    var sig = Object.keys(elevenUnitsReady).length + "|" + Object.keys(elevenUnitsReady).map(function (k) { return elevenUnitsReady[k]; }).join("").length;
-    if (premiumIdx && premiumIdxFor === sig) return premiumIdx;
+  var premiumIdx = null, premiumIdxFor = null, premiumBase = null, premiumBaseFor = null, frasesMadeRev = 0;
+  function premiumReadySig() { return Object.keys(elevenUnitsReady).length + "|" + Object.keys(elevenUnitsReady).map(function (k) { return elevenUnitsReady[k]; }).join("").length; }
+  function premiumAdd(idx, u) {
+    if (!u || elevenUnitsReady[u.vk + "|" + u.sc.id + "|" + u.role] !== u.sig) return;
+    u.texts.forEach(function (tx) { var k = String(tx).trim(); (idx[k] || (idx[k] = [])).push({ vk: u.vk, tag: u.tag || "" }); });
+  }
+  // the scenes' lines and Al oído's answers (fixed content)
+  function premiumBaseIndex() {
+    var sig = premiumReadySig();
+    if (premiumBase && premiumBaseFor === sig) return premiumBase;
     var idx = {};
-    function add(u) {
-      if (!u || elevenUnitsReady[u.vk + "|" + u.sc.id + "|" + u.role] !== u.sig) return;
-      u.texts.forEach(function (tx) { var k = String(tx).trim(); (idx[k] || (idx[k] = [])).push({ vk: u.vk, tag: u.tag || "" }); });
-    }
     ["valeria", "agustin"].forEach(function (vk) {
       if (!ELEVEN_VOICES[vk]) return;
-      try { elevenUnits(vk).forEach(add); } catch (e) {}
+      try { elevenUnits(vk).forEach(function (u) { premiumAdd(idx, u); }); } catch (e) {}
     });
-    try { oidoUnits().forEach(function (u) { if (u.lang !== "en" && u.role !== "en") add(u); }); } catch (e) {}
+    try { oidoUnits().forEach(function (u) { if (u.lang !== "en" && u.role !== "en") premiumAdd(idx, u); }); } catch (e) {}
+    premiumBase = idx; premiumBaseFor = sig;
+    return idx;
+  }
+  // + the Temas made and every phrase made (2026-12-12)
+  function premiumIndex() {
+    var sig = premiumReadySig() + "|" + frasesMadeRev;
+    if (premiumIdx && premiumIdxFor === sig) return premiumIdx;
+    var base = premiumBaseIndex(), idx = {};
+    Object.keys(base).forEach(function (k) { idx[k] = base[k].slice(); });
+    try { temaUnits().forEach(function (u) { premiumAdd(idx, u); }); } catch (e) {}
+    Object.keys(frasesMade).forEach(function (vk) {
+      Object.keys(frasesMade[vk]).forEach(function (k) {
+        var list = idx[k] || (idx[k] = []);
+        if (!list.some(function (x) { return x.vk === vk; })) list.push({ vk: vk, tag: "" });
+      });
+    });
     premiumIdx = idx; premiumIdxFor = sig;
     return idx;
   }
   function premiumClipFor(text) {
-    if (!text || !Object.keys(elevenUnitsReady).length) return null;
+    if (!text || (!Object.keys(elevenUnitsReady).length && !frasesMadeRev)) return null;
     var list = premiumIndex()[String(text).trim()];
     if (!list || !list.length) return null;
     var want = ttsVoiceKey === "tomas" ? "agustin" : "valeria";
@@ -17292,11 +17475,28 @@
       (u.data || []).forEach(function (row) { ready[row.voice + "|" + row.scene + "|" + row.role] = row.sig; });
       (rt.data || []).forEach(function (row) { takes[row.voice + "\u0000" + (row.tag || "") + "\u0000" + row.text] = Number(row.take) || 0; });
       elevenUnitsReady = ready; elevenTakes = takes;
+      loadFrasesMade();
       // the start screen's defaults may now be a premium voice
       if (el.playPanel && !el.playPanel.hidden && el.escOverlay && el.escOverlay.hidden) renderPlay();
       // the welcome may already be open: offer Escuchar once we know
       if (el.welcomeOverlay && !el.welcomeOverlay.hidden && el.welcomeListen.hidden) welcomeVoiceStep(welcomeStep);
     }, function () { elevenVoicesSql = false; });
+  }
+
+  // the phrases made in the premium voices (voice_units.texts, 2026-12-12);
+  // a database without the column just has none
+  function loadFrasesMade() {
+    return Promise.resolve(supabaseClient.from("voice_units").select("voice,texts").eq("scene", "frases")).then(function (r) {
+      if (!r || r.error) { frasesSqlOk = false; return; }
+      frasesSqlOk = true;
+      var made = {};
+      (r.data || []).forEach(function (row) {
+        if (!Array.isArray(row.texts)) return;
+        var m = made[row.voice] || (made[row.voice] = {});
+        row.texts.forEach(function (tx) { if (typeof tx === "string") m[tx.trim()] = true; });
+      });
+      frasesMade = made; frasesMadeRev++;
+    }, function () { frasesSqlOk = false; });
   }
 
   // ---- picks: a choice that doesn't change the story, taken both ways ----
