@@ -13,6 +13,9 @@
 // 2026-11-08: «Lo que, lo bueno» added (A2; lo que = la cosa que, lo que pasa es
 // que / lo que sea, qué or lo que, lo + adjective / lo de; source
 // /home/claude/tema-fases/add/lo-que.json).
+// 2026-12-13: «Prefijos» added (A2; des-, re-, in-/im-/i-/ir-, pre-, sobre-, sub-,
+// ex-, anti-, auto-, con-/co-, and the porteño re / requete / recontra; the gap is
+// the prefix only; source /home/claude/pf/prefijos.json).
 window.VOSEA_TEMAS = [
  {
   "id": "presentarse",
@@ -14922,6 +14925,478 @@ window.VOSEA_TEMAS = [
     "es": "[Lo bueno] de vivir acá es que todo queda cerca.",
     "en": "The good thing about living here is that everything's close by.",
     "p": "lo bueno de + infinitivo"
+   }
+  ]
+ },
+ {
+  "id": "prefijos",
+  "name": {
+   "es": "Prefijos",
+   "en": "Prefixes"
+  },
+  "desc": {
+   "es": "des-, re-, in-/im-, pre-, sobre-, sub-, ex-, anti-, auto-, con- y el re porteño (re lindo).",
+   "en": "des-, re-, in-/im-, pre-, sobre-, sub-, ex-, anti-, auto-, con-, and the porteño re (re lindo)."
+  },
+  "intro": {
+   "es": "Un prefijo es un pedacito que va antes de una palabra y le cambia el sentido. Con unos pocos entendés cientos de palabras nuevas: des- da vuelta la acción (desenchufar), re- la repite (releer) e in- o im- la niega (imposible). Y en Buenos Aires vas a escuchar re todo el tiempo con otro sentido: «re lindo» es «muy lindo».",
+   "en": "A prefix is a small piece that goes before a word and changes its meaning. With just a few you can understand hundreds of new words: des- reverses an action (desenchufar), re- repeats it (releer), and in- or im- negates it (imposible). And in Buenos Aires you'll hear re all the time with another meaning: “re lindo” means “really nice.”"
+  },
+  "tag": {
+   "es": "prefijos",
+   "en": "prefixes"
+  },
+  "fam": [
+   "palabras"
+  ],
+  "parts": [
+   {
+    "key": "des",
+    "label": {
+     "es": "des-: lo contrario",
+     "en": "des-: the opposite"
+    }
+   },
+   {
+    "key": "re",
+    "label": {
+     "es": "re-: otra vez",
+     "en": "re-: again"
+    }
+   },
+   {
+    "key": "in",
+    "label": {
+     "es": "in-, im-, i-: no",
+     "en": "in-, im-, i-: not"
+    }
+   },
+   {
+    "key": "lugar",
+    "label": {
+     "es": "pre-, sobre-, sub-",
+     "en": "pre-, sobre-, sub-"
+    }
+   },
+   {
+    "key": "otros",
+    "label": {
+     "es": "ex-, anti-, auto-, con-",
+     "en": "ex-, anti-, auto-, con-"
+    }
+   },
+   {
+    "key": "re-muy",
+    "label": {
+     "es": "re = muy (porteño)",
+     "en": "re = really (porteño)"
+    }
+   }
+  ],
+  "lesson": [
+   {
+    "f": "des- = lo contrario, deshacer · enchufar → desenchufar · conocido → desconocido",
+    "ex": "[Des]enchufá la tele. Me llamó un número [des]conocido."
+   },
+   {
+    "f": "re- + verbo = otra vez · leer → releer · calentar → recalentar",
+    "ex": "[Re]leé el mensaje. La pizza la [re]calentamos."
+   },
+   {
+    "f": "in- = no · im- antes de p y b · i- antes de l · ir- antes de r",
+    "ex": "Es [im]posible. Es [i]legal. Ser es [ir]regular."
+   },
+   {
+    "f": "pre- = antes · sobre- = encima, de más · sub- = debajo",
+    "ex": "[Pre]calentá el horno. Tomamos el [sub]te."
+   },
+   {
+    "f": "ex- = que ya no es · anti- = contra · auto- = uno mismo · co-, con- = junto con",
+    "ex": "Mi [ex]jefe me escribió. [Con]vivimos con dos gatos."
+   },
+   {
+    "f": "re + adjetivo o adverbio = muy (coloquial, se escribe aparte) · requete, recontra = todavía más",
+    "ex": "Está [re] lindo el día. Estuvo [recontra] bueno."
+   }
+  ],
+  "items": [
+   {
+    "id": "pf01",
+    "part": "des",
+    "es": "[Des]enchufá la plancha antes de salir.",
+    "en": "Unplug the iron before you go out.",
+    "p": "des- = lo contrario: enchufar → desenchufar"
+   },
+   {
+    "id": "pf02",
+    "part": "des",
+    "es": "[Des]bloqueá el celu con la huella.",
+    "en": "Unlock your phone with your fingerprint.",
+    "p": "bloquear → desbloquear"
+   },
+   {
+    "id": "pf03",
+    "part": "des",
+    "es": "Cuando llegamos, [des]armamos las valijas enseguida.",
+    "en": "When we got home, we unpacked the suitcases right away.",
+    "p": "armar → desarmar (las valijas)"
+   },
+   {
+    "id": "pf04",
+    "part": "des",
+    "es": "No [des]confíes de él: es buena gente.",
+    "en": "Don't distrust him: he's a good guy.",
+    "p": "confiar → desconfiar"
+   },
+   {
+    "id": "pf05",
+    "part": "des",
+    "es": "El departamento quedó todo [des]ordenado después del asado.",
+    "en": "The apartment was a total mess after the asado.",
+    "p": "ordenado → desordenado"
+   },
+   {
+    "id": "pf06",
+    "part": "des",
+    "es": "Un número [des]conocido me llamó tres veces.",
+    "en": "An unknown number called me three times.",
+    "p": "conocido → desconocido"
+   },
+   {
+    "id": "pf07",
+    "part": "des",
+    "es": "[Des]atá el nudo con cuidado.",
+    "en": "Untie the knot carefully.",
+    "p": "atar → desatar"
+   },
+   {
+    "id": "pf08",
+    "part": "des",
+    "es": "[Des]colgá la ropa que ya se secó.",
+    "en": "Take down the laundry that's already dry.",
+    "p": "colgar → descolgar"
+   },
+   {
+    "id": "pf09",
+    "part": "des",
+    "es": "La leche [des]cremada no tiene grasa.",
+    "en": "Skim milk has no fat.",
+    "p": "des- = sin: sin crema → descremada"
+   },
+   {
+    "id": "pf10",
+    "part": "des",
+    "es": "[Des]hacé la cama, que lavamos las sábanas.",
+    "en": "Strip the bed, we're washing the sheets.",
+    "p": "hacer → deshacer"
+   },
+   {
+    "id": "pf11",
+    "part": "re",
+    "es": "[Re]leé el mensaje antes de mandarlo.",
+    "en": "Reread the message before you send it.",
+    "p": "re- = otra vez: leer → releer"
+   },
+   {
+    "id": "pf12",
+    "part": "re",
+    "es": "Se cortó la luz y tuve que [re]iniciar la compu.",
+    "en": "The power went out and I had to restart the computer.",
+    "p": "iniciar → reiniciar"
+   },
+   {
+    "id": "pf13",
+    "part": "re",
+    "es": "La pizza se enfrió: la [re]calentamos en el horno.",
+    "en": "The pizza got cold: we'll reheat it in the oven.",
+    "p": "calentar → recalentar"
+   },
+   {
+    "id": "pf14",
+    "part": "re",
+    "es": "El mail no llegó, así que lo [re]envié.",
+    "en": "The email didn't arrive, so I resent it.",
+    "p": "enviar → reenviar"
+   },
+   {
+    "id": "pf15",
+    "part": "re",
+    "es": "Me salió mal la torta y la tuve que [re]hacer.",
+    "en": "The cake came out wrong and I had to make it again.",
+    "p": "hacer → rehacer"
+   },
+   {
+    "id": "pf16",
+    "part": "re",
+    "es": "El café de la esquina [re]abre en marzo.",
+    "en": "The café on the corner reopens in March.",
+    "p": "abrir → reabrir"
+   },
+   {
+    "id": "pf17",
+    "part": "re",
+    "es": "Tenemos que [re]organizar el placard.",
+    "en": "We have to reorganize the closet.",
+    "p": "organizar → reorganizar"
+   },
+   {
+    "id": "pf18",
+    "part": "re",
+    "es": "Después de la mudanza, [re]armamos la biblioteca.",
+    "en": "After the move, we put the bookcase back together.",
+    "p": "armar → rearmar"
+   },
+   {
+    "id": "pf19",
+    "part": "re",
+    "es": "Vamos a [re]pintar la pieza de blanco.",
+    "en": "We're going to repaint the bedroom white.",
+    "p": "pintar → repintar"
+   },
+   {
+    "id": "pf20",
+    "part": "in",
+    "es": "Es [im]posible conseguir mesa los sábados.",
+    "en": "It's impossible to get a table on Saturdays.",
+    "p": "im- antes de p y b: posible → imposible"
+   },
+   {
+    "id": "pf21",
+    "part": "in",
+    "es": "Esta silla es [in]cómoda.",
+    "en": "This chair is uncomfortable.",
+    "p": "in- = no: cómodo → incómodo"
+   },
+   {
+    "id": "pf22",
+    "part": "in",
+    "es": "El clima de Buenos Aires es [im]predecible.",
+    "en": "The weather in Buenos Aires is unpredictable.",
+    "p": "im- antes de p: predecible → impredecible"
+   },
+   {
+    "id": "pf23",
+    "part": "in",
+    "es": "Estacionar en la vereda es [i]legal.",
+    "en": "Parking on the sidewalk is illegal.",
+    "p": "i- antes de l: legal → ilegal"
+   },
+   {
+    "id": "pf24",
+    "part": "in",
+    "es": "Ser es un verbo [ir]regular.",
+    "en": "Ser is an irregular verb.",
+    "p": "ir- antes de r: regular → irregular"
+   },
+   {
+    "id": "pf25",
+    "part": "in",
+    "es": "Es [in]útil llamar ahora: ya cerraron.",
+    "en": "There's no point calling now: they've already closed.",
+    "p": "útil → inútil"
+   },
+   {
+    "id": "pf26",
+    "part": "in",
+    "es": "No seas [im]paciente, ya viene el colectivo.",
+    "en": "Don't be impatient, the bus is coming.",
+    "p": "im- antes de p: paciente → impaciente"
+   },
+   {
+    "id": "pf27",
+    "part": "in",
+    "es": "Ese precio me parece [in]justo.",
+    "en": "That price seems unfair to me.",
+    "p": "justo → injusto"
+   },
+   {
+    "id": "pf28",
+    "part": "in",
+    "es": "Llevar paraguas hoy es [in]necesario: está despejado.",
+    "en": "Bringing an umbrella today is unnecessary: the sky is clear.",
+    "p": "necesario → innecesario (con dos n)"
+   },
+   {
+    "id": "pf29",
+    "part": "in",
+    "es": "Mi hermana es muy [in]dependiente: vive sola desde los dieciocho.",
+    "en": "My sister is very independent: she's lived alone since she was eighteen.",
+    "p": "dependiente → independiente"
+   },
+   {
+    "id": "pf30",
+    "part": "in",
+    "es": "La letra del médico es [i]legible.",
+    "en": "The doctor's handwriting is illegible.",
+    "p": "i- antes de l: legible → ilegible"
+   },
+   {
+    "id": "pf31",
+    "part": "lugar",
+    "es": "[Pre]calentá el horno a 180 grados.",
+    "en": "Preheat the oven to 180 degrees.",
+    "p": "pre- = antes: calentar → precalentar"
+   },
+   {
+    "id": "pf32",
+    "part": "lugar",
+    "es": "Mi [pre]paga cubre la consulta.",
+    "en": "My health plan covers the appointment.",
+    "p": "pre- = antes: la prepaga (el seguro de salud privado) se paga por adelantado"
+   },
+   {
+    "id": "pf33",
+    "part": "lugar",
+    "es": "Fuimos al [pre]estreno de la película.",
+    "en": "We went to the movie's preview screening.",
+    "p": "pre- = antes del estreno"
+   },
+   {
+    "id": "pf34",
+    "part": "lugar",
+    "es": "Nos quedamos de [sobre]mesa hasta las cuatro.",
+    "en": "We stayed chatting at the table until four.",
+    "p": "sobre- = encima, después: la sobremesa es la charla después de comer"
+   },
+   {
+    "id": "pf35",
+    "part": "lugar",
+    "es": "El colectivo iba [sobre]cargado.",
+    "en": "The bus was overloaded.",
+    "p": "sobre- = de más: cargado → sobrecargado"
+   },
+   {
+    "id": "pf36",
+    "part": "lugar",
+    "es": "Con este sueldo apenas [sobre]vivo.",
+    "en": "On this salary I barely get by.",
+    "p": "sobre- = por encima: vivir → sobrevivir"
+   },
+   {
+    "id": "pf37",
+    "part": "lugar",
+    "es": "Tengo [sobre]peso de equipaje: la valija pesa 26 kilos.",
+    "en": "My bag is overweight: the suitcase weighs 26 kilos.",
+    "p": "sobre- = de más: sobrepeso"
+   },
+   {
+    "id": "pf38",
+    "part": "lugar",
+    "es": "Tomamos el [sub]te en la estación Pueyrredón.",
+    "en": "We took the subway at Pueyrredón station.",
+    "p": "sub- = debajo: el subte es el subterráneo"
+   },
+   {
+    "id": "pf39",
+    "part": "lugar",
+    "es": "Veo las series con [sub]títulos en castellano.",
+    "en": "I watch shows with Spanish subtitles.",
+    "p": "sub- = debajo: el título de abajo"
+   },
+   {
+    "id": "pf40",
+    "part": "lugar",
+    "es": "El estacionamiento está en el [sub]suelo.",
+    "en": "The parking is in the basement.",
+    "p": "sub- = debajo: suelo → subsuelo"
+   },
+   {
+    "id": "pf41",
+    "part": "otros",
+    "es": "Me crucé con mi [ex] en el súper.",
+    "en": "I ran into my ex at the supermarket.",
+    "p": "ex- = que ya no es: mi ex, exnovio, exnovia"
+   },
+   {
+    "id": "pf42",
+    "part": "otros",
+    "es": "Mi [ex]jefe me escribió para felicitarme.",
+    "en": "My former boss wrote to congratulate me.",
+    "p": "ex- + sustantivo, todo junto: exjefe"
+   },
+   {
+    "id": "pf43",
+    "part": "otros",
+    "es": "Necesito un [anti]alérgico: la primavera me mata.",
+    "en": "I need an antihistamine: spring is killing me.",
+    "p": "anti- = contra: antialérgico"
+   },
+   {
+    "id": "pf44",
+    "part": "otros",
+    "es": "Este jabón es [anti]bacterial.",
+    "en": "This soap is antibacterial.",
+    "p": "anti- = contra"
+   },
+   {
+    "id": "pf45",
+    "part": "otros",
+    "es": "En el [auto]servicio de la esquina venden de todo.",
+    "en": "The little self-service store on the corner sells everything.",
+    "p": "auto- = uno mismo: en el autoservicio te servís vos"
+   },
+   {
+    "id": "pf46",
+    "part": "otros",
+    "es": "Trabajar la [auto]estima lleva tiempo.",
+    "en": "Working on self-esteem takes time.",
+    "p": "auto- = de uno mismo"
+   },
+   {
+    "id": "pf47",
+    "part": "otros",
+    "es": "[Con]vivimos con dos gatos.",
+    "en": "We live with two cats.",
+    "p": "con- = junto con: vivir → convivir"
+   },
+   {
+    "id": "pf48",
+    "part": "otros",
+    "es": "Mi [co]piloto me fue guiando con el GPS.",
+    "en": "My co-pilot guided me with the GPS.",
+    "p": "co- = junto con: piloto → copiloto"
+   },
+   {
+    "id": "pf49",
+    "part": "re-muy",
+    "es": "Está [re] lindo el día para ir a la costanera.",
+    "en": "It's a really nice day to go to the waterfront.",
+    "p": "re = muy (coloquial, de acá; se escribe aparte)"
+   },
+   {
+    "id": "pf50",
+    "part": "re-muy",
+    "es": "Ese restaurante es [re] caro.",
+    "en": "That restaurant is super expensive.",
+    "p": "re + adjetivo = muy"
+   },
+   {
+    "id": "pf51",
+    "part": "re-muy",
+    "es": "Llegamos [re] tarde por el tráfico.",
+    "en": "We got there really late because of the traffic.",
+    "p": "re + adverbio = muy"
+   },
+   {
+    "id": "pf52",
+    "part": "re-muy",
+    "es": "La comida estaba [requete]bien.",
+    "en": "The food was really, really good.",
+    "p": "requete = re + re: más fuerte todavía"
+   },
+   {
+    "id": "pf53",
+    "part": "re-muy",
+    "es": "El partido estuvo [recontra] aburrido.",
+    "en": "The game was super, super boring.",
+    "p": "recontra = re, todavía más fuerte"
+   },
+   {
+    "id": "pf54",
+    "part": "re-muy",
+    "es": "Te quiero [re] mucho.",
+    "en": "I love you so much.",
+    "p": "re + mucho = muchísimo"
    }
   ]
  }

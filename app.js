@@ -827,7 +827,7 @@
       topic_fam_sonidos: "sonidos y letras", topic_fam_numeros: "números y tiempo", topic_fam_pronombres: "pronombres",
       topic_fam_articulos: "artículos y adjetivos", "topic_fam_ser-estar": "ser, estar y hay", topic_fam_presente: "el presente",
       topic_fam_pasado: "el pasado", topic_fam_futuro: "el futuro", topic_fam_subjuntivo: "subjuntivo e imperativo",
-      topic_fam_conectores: "preguntas y conectores",
+      topic_fam_conectores: "preguntas y conectores", topic_fam_palabras: "formar palabras",
       topic_sentences: "Ver oraciones",
       topic_also: "también: {x}",
       topic_note_read: "Ves el frente, lo decís para vos y das vuelta para ver la respuesta.",
@@ -2319,7 +2319,7 @@
       topic_fam_sonidos: "sounds and letters", topic_fam_numeros: "numbers and time", topic_fam_pronombres: "pronouns",
       topic_fam_articulos: "articles and adjectives", "topic_fam_ser-estar": "ser, estar, and hay", topic_fam_presente: "the present",
       topic_fam_pasado: "the past", topic_fam_futuro: "the future", topic_fam_subjuntivo: "subjunctive and imperative",
-      topic_fam_conectores: "questions and connectors",
+      topic_fam_conectores: "questions and connectors", topic_fam_palabras: "building words",
       topic_sentences: "See the sentences",
       topic_also: "also: {x}",
       topic_note_read: "See the front, say it to yourself, then flip for the answer.",
@@ -6611,7 +6611,7 @@
   // the page, the console says which ones, and the page fetches a fresh copy
   // of itself once (VOSEA_BUILD has to match index.html's vosea-build meta;
   // both go up with sw.js's CACHE_NAME).
-  var VOSEA_BUILD = "240";
+  var VOSEA_BUILD = "241";
   var elMissing = [];
   Object.keys(el).forEach(function (k) {
     if (el[k]) return;
@@ -15124,7 +15124,7 @@
     ["preguntas", "A1"], ["demostrativos", "A1"], ["gustar", "A1"], ["cuantos", "A1"], ["hay-que", "A1"],
     ["ir-a", "A1"], ["dia-a-dia", "A1"], ["comparativos", "A1"], ["se-impersonal", "A1"], ["ciudad", "A1"],
     ["saber-poder", "A2"], ["gerundio", "A2"], ["preterito", "A2"], ["ya-todavia", "A2"], ["empezar-terminar", "A2"],
-    ["objeto-directo", "A2"], ["lo-que", "A2"],
+    ["objeto-directo", "A2"], ["lo-que", "A2"], ["prefijos", "A2"], // «Prefijos» (2026-12-13)
     ["imperfecto", "A2"], ["historia", "A2"], ["ser-estar-pasado", "A2"],
     // Objeto indirecto and Me lo · se lo sit next to the imperative, as in
     // Aula del Sur 2, U11 (2026-10-11, the new flow)
@@ -15135,7 +15135,7 @@
   ];
   // Familia chips on the Temas tab (mason, 2026-10-09); a Tema can be in
   // more than one. The new Temas carry their own (fam in temas.js).
-  var TOPIC_FAMILIES = ["sonidos", "numeros", "pronombres", "articulos", "ser-estar", "presente", "pasado", "futuro", "subjuntivo", "conectores"];
+  var TOPIC_FAMILIES = ["sonidos", "numeros", "pronombres", "articulos", "ser-estar", "presente", "pasado", "futuro", "subjuntivo", "conectores", "palabras"];
   var TOPIC_FAM_OF = {
     abecedario: ["sonidos"], vocales: ["sonidos"], diptongos: ["sonidos"], consonantes: ["sonidos"], "c-g": ["sonidos"],
     numeros: ["numeros"], precios: ["numeros"], hora: ["numeros"], fechas: ["numeros"],
@@ -15403,6 +15403,8 @@
     { lvl: "A2", title: L("Moverte solo", "Getting around on your own"), groups: [
       { name: L("Lo que podés y lo que pasó", "What you can do and what happened"), temas: ["saber-poder", "gerundio", "preterito", "ya-todavia", "empezar-terminar"] },
       { name: L("Lo y la", "Lo and la"), temas: ["objeto-directo", "lo-que"] }, // «Lo que, lo bueno» (2026-11-08)
+      // «Prefijos» (2026-12-13, mason: "a new topic, prefixes"; A2, after «Lo que, lo bueno»)
+      { name: L("Formar palabras", "Building words"), temas: ["prefijos"] },
       // «Ser y estar en pasado» (2026-10-29, mason: "I have a lot of trouble
       // with them in past tense") after the imperfect and the story Tema
       { name: L("Antes y después", "Then and now"), temas: ["imperfecto", "historia", "ser-estar-pasado"] },
