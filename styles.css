@@ -859,6 +859,17 @@
   .detail .example-note { font-size: 13.5px; color: var(--ink); background: var(--paper-sunken); border-radius: 8px; padding: 8px 12px; margin: 0 0 18px; }
   .detail .example-note::before { content: "\201C"; color: var(--ink-soft); }
   .detail .example-note::after { content: "\201D"; color: var(--ink-soft); }
+  /* Tap an example to hear it (2026-12-12): each sentence is tapped like a
+     conjugation cell; a faint dotted underline says it can be, the .tts-active
+     ring shows while it plays. The quotes are in each sentence's text. */
+  .detail .example-note.ex-split::before, .detail .example-note.ex-split::after { content: none; }
+  .example-note .ex-sent {
+    display: block; position: relative; border-radius: 6px; cursor: pointer;
+    padding: 1px 4px; margin: 0 -4px;
+    text-decoration: underline dotted var(--ink-soft); text-decoration-thickness: 1px; text-underline-offset: 4px;
+  }
+  .example-note .ex-sent + .ex-sent { margin-top: 4px; }
+  .example-note .ex-sent:hover, .example-note .ex-sent:focus-visible { background: var(--paper); outline: none; }
 
   .conj-hint { display: none; }
   /* Unlike .conj-hint (mobile-only — desktop has no horizontal scroll to
@@ -1614,6 +1625,13 @@
   }
   .flash-example::before { content: "\201C"; }
   .flash-example::after { content: "\201D"; }
+  /* the card back's example plays on a tap (quotes are in its text then) */
+  .flash-example.ex-speak::before { content: none; }
+  .flash-example.ex-speak:not(.tts-active)::after { content: none; }
+  .flash-example.ex-speak {
+    position: relative; border-radius: 8px; cursor: pointer; padding: 2px 8px;
+    text-decoration: underline dotted currentColor; text-decoration-thickness: 1px; text-underline-offset: 4px;
+  }
   .flash-example[hidden] { display: none; }
   /* ---------- Sabido toggle (2026-09-28, second version) ----------
      One on/off pill, used in two places: under the flashcard (.flash-known-row,

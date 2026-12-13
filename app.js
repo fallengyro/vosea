@@ -1124,6 +1124,10 @@
       el_mine_title: "Mis líneas",
       el_mine_note: "Tus propias líneas (una escena oculta en escenas.js): sus tarjetas suenan con esta voz cuando están hechas.",
       el_mine_go: "Generar Mis líneas (≈ {k} créditos)",
+      ex_play_aria: "Escuchar: {s}",
+      el_ej_title: "Ejemplos",
+      el_ej_note: "Las oraciones de ejemplo de tus verbos, palabras y frases (y de las listas activas) en Valeria y Agustín. Se escuchan tocando la oración en la ficha o en la tarjeta.",
+      el_ej_go: "Generar Ejemplos (≈ {k} créditos)",
       el_frases_title: "Frases",
       el_frases_note: "Tus frases (las tuyas y las de las listas que tenés activas) en Valeria y Agustín, sin etiqueta de tono. Las que ya dice una escena no se repiten. Una frase nueva se agrega la próxima vez que generes.",
       el_frases_count: "{have} de {total} hechas",
@@ -2612,6 +2616,10 @@
       el_mine_title: "My lines",
       el_mine_note: "Your own lines (a hidden scene in escenas.js): their cards play in this voice once they're made.",
       el_mine_go: "Generate My lines (≈ {k} credits)",
+      ex_play_aria: "Listen: {s}",
+      el_ej_title: "Examples",
+      el_ej_note: "The example sentences of your verbs, words and phrases (and of the lists you have on) in Valeria and Agustín. You hear them by tapping the sentence on the item sheet or the card.",
+      el_ej_go: "Generate Examples (≈ {k} credits)",
       el_frases_title: "Phrases",
       el_frases_note: "Your phrases (yours and those in the lists you have on) in Valeria and Agustín, with no mood tag. Phrases a scene already says aren't made again. A new phrase is added the next time you generate.",
       el_frases_count: "{have} of {total} made",
@@ -4642,6 +4650,7 @@
       }
     }
     renderElevenFrases(sec, st, busy);
+    renderElevenStored(sec, st, busy, "ejemplos");
     renderElevenTemas(sec, st, busy, run);
     var actions = uNode("div", "form-actions");
     var go = uNode("button", "btn-primary", busy ? t("el_stop") : t("el_go"));
@@ -4654,21 +4663,22 @@
     if (run && run.low && !run.running) sec.appendChild(elOverBox(run.low));
   }
   // «Frases» (2026-12-12): made / total per voice, one button for both
-  function renderElevenFrases(sec, st, busy) {
-    var fu = frasesUnits(), per = {}, todoChars = 0, todo = [];
+  function renderElevenFrases(sec, st, busy) { renderElevenStored(sec, st, busy, "frases"); }
+  function renderElevenStored(sec, st, busy, kind) {
+    var ej = kind === "ejemplos", fu = ej ? ejemplosUnits() : frasesUnits(), per = {}, todoChars = 0, todo = [];
     fu.forEach(function (u) {
       var m = frasesMade[u.vk] || {}, p = per[u.vk] || (per[u.vk] = { have: 0, total: 0 });
       u.texts.forEach(function (tx) { p.total++; if (m[tx]) p.have++; else todoChars += elevenSpoken(tx, "").length; });
       if (elevenUnitsReady[u.vk + "|frases|" + u.role] !== u.sig) todo.push(u);
     });
-    sec.appendChild(uNode("h5", "el-sub", t("el_frases_title")));
-    sec.appendChild(uNode("p", "usage-note", t("el_frases_note")));
-    var ul = uNode("ul", "el-units el-frases");
+    sec.appendChild(uNode("h5", "el-sub", t(ej ? "el_ej_title" : "el_frases_title")));
+    sec.appendChild(uNode("p", "usage-note", t(ej ? "el_ej_note" : "el_frases_note")));
+    var ul = uNode("ul", "el-units " + (ej ? "el-ejemplos" : "el-frases"));
     PREMIUM_ES_VOICES.forEach(function (vk) {
       if (!ELEVEN_VOICES[vk]) return;
       var p = per[vk] || { have: 0, total: 0 }, done = p.total && p.have >= p.total;
       var li = uNode("li", "el-unit" + (done ? " is-ready" : ""));
-      li.setAttribute("data-unit", "frases|" + vk);
+      li.setAttribute("data-unit", kind + "|" + vk);
       li.appendChild(uNode("span", "el-unit-n", ELEVEN_VOICES[vk].label));
       li.appendChild(uNode("span", "count", (done ? "✓ " : "") + t("el_frases_count", { have: progNum(p.have), total: progNum(p.total) })));
       ul.appendChild(li);
@@ -4676,12 +4686,12 @@
     sec.appendChild(ul);
     if (!frasesSqlOk) { sec.appendChild(uNode("p", "usage-problem el-frases-sql", t("el_frases_sql"))); return; }
     if (!todo.length) return;
-    var go = uNode("button", "btn-secondary", t("el_frases_go", { k: progNum(elCredits(todoChars)) }));
-    go.type = "button"; go.id = "el-frases-go";
+    var go = uNode("button", "btn-secondary", t(ej ? "el_ej_go" : "el_frases_go", { k: progNum(elCredits(todoChars)) }));
+    go.type = "button"; go.id = ej ? "el-ejemplos-go" : "el-frases-go";
     go.disabled = busy || !st.limit || !!st.error || !elevenVoicesSql;
     go.addEventListener("click", function () {
-      if (!window.confirm(t("el_oido_confirm", { what: t("el_frases_title"), k: progNum(elCredits(todoChars)) }))) return;
-      elevenRun(frasesUnits());
+      if (!window.confirm(t("el_oido_confirm", { what: t(ej ? "el_ej_title" : "el_frases_title"), k: progNum(elCredits(todoChars)) }))) return;
+      elevenRun(ej ? ejemplosUnits() : frasesUnits());
     });
     var a = uNode("div", "form-actions"); a.appendChild(go); sec.appendChild(a);
   }
@@ -6601,7 +6611,7 @@
   // the page, the console says which ones, and the page fetches a fresh copy
   // of itself once (VOSEA_BUILD has to match index.html's vosea-build meta;
   // both go up with sw.js's CACHE_NAME).
-  var VOSEA_BUILD = "239";
+  var VOSEA_BUILD = "240";
   var elMissing = [];
   Object.keys(el).forEach(function (k) {
     if (el[k]) return;
@@ -7278,7 +7288,7 @@
     el.dNotes.textContent = data.notes || "";
     el.dNotes.style.display = data.notes ? "" : "none";
     var dEx = showRefl ? reflexiveUseExample(data) : verbUseExample(data, !effectiveGustar); // the example follows the tab, like the definition
-    el.dExample.textContent = dEx;
+    setSpeakableExample(el.dExample, dEx, el.dTtsMsg);
     el.dExample.style.display = dEx ? "" : "none";
     el.dTtsMsg.textContent = "";
 
@@ -8562,7 +8572,7 @@
   // the text, so a new phrase only reopens its own group.
   var frasesMade = {};      // vk -> { text: true }, from voice_units.texts
   var frasesSqlOk = true;   // false until voice_units has the texts column
-  function frasesBucket(tx) { var h = 0x811c9dc5; for (var i = 0; i < tx.length; i++) { h ^= tx.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return "f" + (h % 16).toString(16); }
+  function frasesBucket(tx, pre) { var h = 0x811c9dc5; for (var i = 0; i < tx.length; i++) { h ^= tx.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return (pre || "f") + (h % 16).toString(16); }
   function frasesTexts(vk) {
     var base = premiumBaseIndex(), seen = {}, out = [];
     (allPhrases || []).forEach(function (e) {
@@ -8574,24 +8584,45 @@
     });
     return out.sort();
   }
-  function frasesUnits() {
-    var out = [];
+  // Ejemplos (2026-12-12): every example sentence of your verbs (each use),
+  // words and phrases. Stored like Frases (scene "frases", so the deployed
+  // tts function keeps their texts), in groups "e0"…"ef".
+  function ejemplosTexts(vk) {
+    var base = premiumBaseIndex(), seen = {}, out = [];
+    function add(ex) {
+      exampleSentences(ex).forEach(function (tx) {
+        if (seen[tx] || tx.length > 480) return;
+        seen[tx] = true;
+        if ((base[tx] || []).some(function (x) { return x.vk === vk; })) return;
+        out.push(tx);
+      });
+    }
+    (allVerbs || []).forEach(function (e) { var d = (e && e.data) || {}; add(d.example); add(d.personal_example); add(d.reflexive_example); });
+    (allWords || []).forEach(function (e) { add(e && e.data && e.data.example); });
+    (allPhrases || []).forEach(function (e) { add(e && e.data && e.data.example); });
+    return out.sort();
+  }
+  function storedUnits(kind) {
+    var out = [], pre = kind === "ejemplos" ? "e" : "f", title = t(kind === "ejemplos" ? "el_ej_title" : "el_frases_title");
     PREMIUM_ES_VOICES.forEach(function (vk) {
       if (!ELEVEN_VOICES[vk]) return;
       var groups = {};
-      frasesTexts(vk).forEach(function (tx) { var b = frasesBucket(tx); (groups[b] || (groups[b] = [])).push(tx); });
+      (kind === "ejemplos" ? ejemplosTexts(vk) : frasesTexts(vk)).forEach(function (tx) { var b = frasesBucket(tx, pre); (groups[b] || (groups[b] = [])).push(tx); });
       Object.keys(groups).sort().forEach(function (b) {
         var texts = groups[b], chars = 0;
         texts.forEach(function (tx) { chars += elevenSpoken(tx, "").length; });
         out.push({
           vk: vk, sc: { id: "frases" }, role: b, tag: "", texts: texts, chars: chars, lang: "es", storeTexts: true,
-          name: t("el_frases_title") + " · " + ELEVEN_VOICES[vk].label,
-          sig: elevenFnv(ELEVEN_VER + "\n" + vk + "\n\nfrases\n" + texts.join("\n"))
+          name: title + " · " + ELEVEN_VOICES[vk].label,
+          sig: elevenFnv(ELEVEN_VER + "\n" + vk + "\n\n" + (kind === "ejemplos" ? "ejemplos" : "frases") + "\n" + texts.join("\n"))
         });
       });
     });
     return out;
   }
+  function frasesUnits() { return storedUnits("frases"); }
+  function ejemplosUnits() { return storedUnits("ejemplos"); }
+  window.voseaEjemplosUnits = function () { return ejemplosUnits().map(function (u) { return u.vk + "|" + u.role + "|" + u.texts.length; }); }; // tests
   window.voseaFrasesUnits = function () { return frasesUnits().map(function (u) { return u.vk + "|" + u.role + "|" + u.texts.length; }); }; // tests
   window.voseaFrasesMade = function (m) { if (m) { frasesMade = m; frasesMadeRev++; } return frasesMade; }; // tests
   function frasesAddMade(vk, texts) {
@@ -9377,7 +9408,7 @@
     appendKnownToggle(el.wdBadges, el.wdKnown, data.known);
     el.wdNotes.textContent = data.notes || "";
     el.wdNotes.style.display = data.notes ? "" : "none";
-    el.wdExample.textContent = data.example || "";
+    setSpeakableExample(el.wdExample, data.example || "", el.wdTtsMsg);
     el.wdExample.style.display = data.example ? "" : "none";
     el.wdTtsMsg.textContent = "";
 
@@ -9687,7 +9718,7 @@
     el.pdLiteral.style.display = (data.idiomatic && data.literal) ? "" : "none";
     el.pdNotes.textContent = data.notes || "";
     el.pdNotes.style.display = data.notes ? "" : "none";
-    el.pdExample.textContent = data.example || "";
+    setSpeakableExample(el.pdExample, data.example || "", el.pdTtsMsg);
     el.pdExample.style.display = data.example ? "" : "none";
     el.pdTtsMsg.textContent = "";
 
@@ -11966,7 +11997,10 @@
     el.flashBackBadges.innerHTML = "";
     el.flashBackBadges.appendChild(flashBackBadges(card));
     var ex = flashExampleText(card.data, card);
-    el.flashBackExample.textContent = ex;
+    el.flashBackExample.textContent = ex ? "\u201C" + ex + "\u201D" : "";
+    el.flashBackExample.classList.add("ex-speak");
+    el.flashBackExample.classList.remove("tts-active");
+    el.flashBackExample.dataset.say = ex;
     el.flashBackExample.hidden = !ex;
     if (ex && flashBackOverflows()) el.flashBackExample.hidden = true;
     // A speak button only shows on a face whose text is actually Spanish —
@@ -12023,6 +12057,33 @@
   // The sentence shown under a card's answer: an example written as
   // "everyday sentence / list sentence" shows its last part (the one in the
   // list's context); a single sentence shows as is.
+  // ---- Tap an example to hear it (2026-12-12) ----
+  // mason picked option A of the mockups: no new buttons; the example's
+  // sentences are tapped like a conjugation cell (faint dotted underline,
+  // the ring while it plays). On an item sheet each sentence of «A / B»
+  // plays on its own; on a card back, the one sentence shown, without
+  // flipping the card. Premium clips come from «Ejemplos» on Uso.
+  function exampleSentences(text) {
+    return String(text || "").split(" / ").map(function (s) { return s.trim(); }).filter(Boolean);
+  }
+  function setSpeakableExample(box, text, msgEl) {
+    box.textContent = "";
+    var parts = exampleSentences(text);
+    box.classList.toggle("ex-split", parts.length > 0);
+    parts.forEach(function (sent) {
+      var sp = document.createElement("span");
+      sp.className = "ex-sent";
+      sp.textContent = "\u201C" + sent + "\u201D";
+      sp.setAttribute("role", "button");
+      sp.tabIndex = 0;
+      sp.setAttribute("aria-label", t("ex_play_aria", { s: sent }));
+      sp.addEventListener("click", function () { playTts(sent, sp, msgEl); });
+      sp.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); playTts(sent, sp, msgEl); } });
+      box.appendChild(sp);
+    });
+  }
+  window.voseaExampleSentences = function (t2) { return exampleSentences(t2); }; // tests
+
   function flashExampleText(data, card) {
     if (card && card.kind === "verb" && data && card.reflexiveUse) return reflexiveUseExample(data);
     if (card && card.kind === "verb" && data && data.gustar_like) return verbUseExample(data, !!card.personalUse);
@@ -26565,6 +26626,12 @@
     flashAutoPlay = el.flashAutoplay.checked;
     try { localStorage.setItem(FLASH_AUTOPLAY_LOCAL_KEY, flashAutoPlay ? "1" : "0"); } catch (e) {}
     renderFlashModeControls();
+  });
+  // the card back's example plays on a tap, without flipping the card
+  el.flashBackExample.addEventListener("click", function (evt) {
+    evt.stopPropagation();
+    var say = el.flashBackExample.dataset.say;
+    if (say && el.flashCard.classList.contains("flipped")) { hablarStopPlayback(); practiceNoteAudio(); playTts(say, el.flashBackExample); }
   });
   el.flashBackSpeak.addEventListener("click", function (evt) {
     evt.stopPropagation();
