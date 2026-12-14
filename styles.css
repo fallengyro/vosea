@@ -3471,3 +3471,8 @@ body.has-col-fab #verbs-panel, body.has-col-fab #words-panel, body.has-col-fab #
 .esc-prep-meta { font-size: 13px; color: var(--ink-soft); margin: 0 0 6px; }
 .esc-list-link { display: inline-block; margin-top: 10px; border: none; background: none; padding: 4px 0; font: inherit; font-size: 14px; color: var(--accent); cursor: pointer; }
 .esc-list-link:hover { text-decoration: underline; }
+
+/* Uso → Vocabulario: the words already made, tap to hear (2026-12-13) */
+.el-made { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.el-made-w { position: relative; cursor: pointer; }
+.el-made-msg:empty { display: none; }

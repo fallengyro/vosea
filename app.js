@@ -1129,6 +1129,8 @@
       el_pal_note: "Tus palabras (y las de las listas activas) en Valeria y Agustín. Una palabra sola a veces sale con una entonación rara: probá primero un grupo y escuchalo en las fichas.",
       el_pal_go: "Generar Vocabulario (≈ {k} créditos)",
       el_pal_try: "Probar primero: {n} palabras (≈ {k} créditos)",
+      el_pal_made: "Hechas ({n}): tocá una para escucharla.",
+      el_pal_made_some: "Hechas: {n}. Acá van {k}; tocá una para escucharla.",
       el_ej_title: "Ejemplos",
       el_ej_note: "Las oraciones de ejemplo de tus verbos, palabras y frases (y de las listas activas) en Valeria y Agustín. Se escuchan tocando la oración en la ficha o en la tarjeta.",
       el_ej_go: "Generar Ejemplos (≈ {k} créditos)",
@@ -2625,6 +2627,8 @@
       el_pal_note: "Your words (and those of the lists you have on) in Valeria and Agustín. A word on its own sometimes comes out with an odd intonation: try one group first and listen to it on the item sheets.",
       el_pal_go: "Generate Vocabulary (≈ {k} credits)",
       el_pal_try: "Try first: {n} words (≈ {k} credits)",
+      el_pal_made: "Made ({n}): tap one to hear it.",
+      el_pal_made_some: "Made: {n}. Here are {k}; tap one to hear it.",
       el_ej_title: "Examples",
       el_ej_note: "The example sentences of your verbs, words and phrases (and of the lists you have on) in Valeria and Agustín. You hear them by tapping the sentence on the item sheet or the card.",
       el_ej_go: "Generate Examples (≈ {k} credits)",
@@ -4694,6 +4698,29 @@
       ul.appendChild(li);
     });
     sec.appendChild(ul);
+    // Vocabulario: the words already made, as chips you tap to hear
+    // (2026-12-13, mason: "i can't find the words that were tests generated")
+    if (kind === "palabras") {
+      var madeWords = [], seenW = {};
+      fu.forEach(function (u) {
+        var m = frasesMade[u.vk] || {};
+        u.texts.forEach(function (tx) { if (m[tx] && !seenW[tx]) { seenW[tx] = true; madeWords.push(tx); } });
+      });
+      if (madeWords.length) {
+        madeWords.sort(function (a2, b2) { return a2.localeCompare(b2, "es"); });
+        var shown = madeWords.slice(0, 60);
+        sec.appendChild(uNode("p", "usage-note el-made-h", t(madeWords.length > shown.length ? "el_pal_made_some" : "el_pal_made", { n: progNum(madeWords.length), k: progNum(shown.length) })));
+        var chips = uNode("div", "el-made"), madeMsg = uNode("p", "usage-problem el-made-msg", "");
+        shown.forEach(function (w) {
+          var c = uNode("button", "chip el-made-w", w);
+          c.type = "button";
+          c.addEventListener("click", function () { playTts(w, c, madeMsg); });
+          chips.appendChild(c);
+        });
+        sec.appendChild(chips);
+        sec.appendChild(madeMsg);
+      }
+    }
     if (!frasesSqlOk) { sec.appendChild(uNode("p", "usage-problem el-frases-sql", t("el_frases_sql"))); return; }
     if (!todo.length) return;
     var a = uNode("div", "form-actions");
@@ -6634,7 +6661,7 @@
   // the page, the console says which ones, and the page fetches a fresh copy
   // of itself once (VOSEA_BUILD has to match index.html's vosea-build meta;
   // both go up with sw.js's CACHE_NAME).
-  var VOSEA_BUILD = "242";
+  var VOSEA_BUILD = "243";
   var elMissing = [];
   Object.keys(el).forEach(function (k) {
     if (el[k]) return;
