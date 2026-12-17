@@ -6661,7 +6661,7 @@
   // the page, the console says which ones, and the page fetches a fresh copy
   // of itself once (VOSEA_BUILD has to match index.html's vosea-build meta;
   // both go up with sw.js's CACHE_NAME).
-  var VOSEA_BUILD = "246";
+  var VOSEA_BUILD = "247";
   var elMissing = [];
   Object.keys(el).forEach(function (k) {
     if (el[k]) return;
@@ -12093,11 +12093,16 @@
     prefetchTts(card.frontSpeak);
     prefetchTts(card.backSpeak);
     prefetchTts(card.audio);
+    // the example on its back too (2026-12-16, mason: "the first few cards
+    // i did take a second or so to play" — the sentence was only made on
+    // the tap)
+    prefetchTts(el.flashBackExample.dataset.say);
     // ...and the next two cards, so their audio is ready before you get there.
     [1, 2].forEach(function (k) {
       var c = flashDeck[flashIndex + k];
       if (!c) return;
       prefetchTts(c.frontSpeak); prefetchTts(c.backSpeak); prefetchTts(c.audio);
+      prefetchTts(flashCardExampleText(c));
     });
     // Auto-play: a listening card's audio, or (Leer + switch on) the front's
     // Spanish. A short delay lets the card swap in first.
@@ -12280,6 +12285,12 @@
     return null;
   }
 
+  // the sentence a card's back would show (for prefetching its audio)
+  function flashCardExampleText(card) {
+    if (!card) return "";
+    if (card.kind === "verb") { var v = verbCardExample(card); return v ? v.text : ""; }
+    return flashExampleText(card.data, card);
+  }
   // the card back's example (2026-12-16: its own function, so a sentence
   // that arrives while the card is on screen can be put in place)
   function renderFlashBackExample(card) {
@@ -12362,6 +12373,8 @@
   function verbExRefreshCard() {
     var card = flashDeck[flashIndex];
     if (card && card.kind === "verb" && !el.flashOverlay.hidden) renderFlashBackExample(card);
+    // a sentence that just arrived is fetched before you get to it
+    if (!el.flashOverlay.hidden) [0, 1, 2].forEach(function (k) { var c = flashDeck[flashIndex + k]; if (c && c.kind === "verb") prefetchTts(flashCardExampleText(c)); });
   }
   function verbExWrite(data, keys) {
     var key = verbExKey(data.infinitive), need = verbExNeeded(data, keys);
