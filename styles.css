@@ -1628,6 +1628,8 @@
   /* the card back's example plays on a tap (quotes are in its text then) */
   .flash-example.ex-speak::before { content: none; }
   .flash-example.ex-speak:not(.tts-active)::after { content: none; }
+  /* a verb card's example: the card's own form in bold (2026-12-16) */
+  .flash-example .ex-form { font-weight: 700; color: var(--ink); }
   .flash-example.ex-speak {
     position: relative; border-radius: 8px; cursor: pointer; padding: 2px 8px;
     text-decoration: underline dotted currentColor; text-decoration-thickness: 1px; text-underline-offset: 4px;

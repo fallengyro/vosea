@@ -6661,7 +6661,7 @@
   // the page, the console says which ones, and the page fetches a fresh copy
   // of itself once (VOSEA_BUILD has to match index.html's vosea-build meta;
   // both go up with sw.js's CACHE_NAME).
-  var VOSEA_BUILD = "243";
+  var VOSEA_BUILD = "246";
   var elMissing = [];
   Object.keys(el).forEach(function (k) {
     if (el[k]) return;
@@ -12068,13 +12068,8 @@
     el.flashBackSub.classList.toggle("listen-def", listen && card.kind !== "verb");
     el.flashBackBadges.innerHTML = "";
     el.flashBackBadges.appendChild(flashBackBadges(card));
-    var ex = flashExampleText(card.data, card);
-    el.flashBackExample.textContent = ex ? "\u201C" + ex + "\u201D" : "";
-    el.flashBackExample.classList.add("ex-speak");
-    el.flashBackExample.classList.remove("tts-active");
-    el.flashBackExample.dataset.say = ex;
-    el.flashBackExample.hidden = !ex;
-    if (ex && flashBackOverflows()) el.flashBackExample.hidden = true;
+    renderFlashBackExample(card);
+    verbExAhead(); // write examples for the verbs a few cards ahead
     // A speak button only shows on a face whose text is actually Spanish —
     // for verbs that's both faces (infinitive front, conjugated form back),
     // for words/phrases only whichever side isn't the English definition
@@ -12155,6 +12150,311 @@
     });
   }
   window.voseaExampleSentences = function (t2) { return exampleSentences(t2); }; // tests
+
+  // ---- Verb cards: an example that uses the card's own form (2026-12-16) ----
+  // mason's wife: the example under a verb card didn't show the form on the
+  // card (tuve under «Tengo que laburar»). mason picked: a sentence that uses
+  // the exact form, with the form in bold: first the verb's own examples,
+  // then the Temas, Al oído's answers and the examples and phrases in your
+  // collection; none found → no example (better than a mismatched one).
+  // Per-form examples written for every form come later (plan in
+  // claude/vosea-verb-examples-plan.md).
+  var EXF_STOP = { como: 1, para: 1, sobre: 1, entre: 1, bajo: 1, vino: 1, "río": 1 };
+  // a finite verb almost never comes right after one of these, a noun does
+  // («voy al trabajo», «en casa»): such a match is a homograph, not the verb
+  var EXF_PREV = { el: 1, la: 1, los: 1, las: 1, un: 1, una: 1, unos: 1, unas: 1, al: 1, del: 1, mi: 1, tu: 1, su: 1, mis: 1, tus: 1, sus: 1,
+    este: 1, esta: 1, ese: 1, esa: 1, aquel: 1, nuestro: 1, nuestra: 1, a: 1, de: 1, en: 1, con: 1, sin: 1, por: 1, para: 1, desde: 1, hasta: 1, sobre: 1 };
+  // forms that are also everyday nouns («busco trabajo», «un cambio»): for
+  // these the match must start the sentence or follow a word that leads
+  // into a verb (a subject, no, a pronoun, que…). Your Vocabulario's nouns
+  // count too.
+  var EXF_NOUNISH = {};
+  ("trabajo cambio viaje cuento paseo regalo pago compra cena uso beso abrazo ayuda llamada salida vuelta baile canto sueño " +
+   "juego gasto ahorro arreglo aviso cocina pregunta respuesta lucha charla mate corte grito llanto vuelo ruego disfraz " +
+   "pinto dibujo nado camino marcha cuida espera duda queja busca entrega carga").split(" ").forEach(function (w) { EXF_NOUNISH[w] = 1; });
+  var EXF_LEAD = {};
+  ("yo vos él ella usted nosotros nosotras ellos ellas ustedes no ya también tampoco nunca siempre que y o pero si cuando " +
+   "me te se lo la le nos les los las ahora hoy ayer mañana después antes acá allá ahí recién todavía solo sólo casi " +
+   "mientras porque como qué quién dónde cuándo").split(" ").forEach(function (w) { EXF_LEAD[w] = 1; });
+  function exfNounish(w) {
+    if (EXF_NOUNISH[w]) return true;
+    return (allWords || []).some(function (e) { return e && e.data && e.data.part_of_speech === "sustantivo" && String(e.data.word || "").toLowerCase() === w; });
+  }
+  function exfTokens(sent) {
+    var out = [], re = /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]+/g, m;
+    while ((m = re.exec(sent))) out.push({ w: m[0].toLowerCase(), i: m.index, n: m[0].length });
+    return out;
+  }
+  // where `form` (one or more words) is in `sent` as the verb, or null.
+  // `cmd`: "only" = the form must stand where a command does (start of the
+  // sentence, or after ¡ , : —), "not" = it must not (an -ir verb's
+  // pretérito yo is spelled like its vos command: pedí, viví).
+  function exfFind(sent, form, cmd) {
+    var fw = exfTokens(form).map(function (x) { return x.w; });
+    if (!fw.length || (fw.length === 1 && EXF_STOP[fw[0]])) return null;
+    var nounish = fw.length === 1 && exfNounish(fw[0]);
+    var tk = exfTokens(sent);
+    for (var k = 0; k + fw.length <= tk.length; k++) {
+      var ok = true;
+      for (var j = 0; j < fw.length; j++) if (tk[k + j].w !== fw[j]) { ok = false; break; }
+      if (!ok) continue;
+      if (k > 0 && EXF_PREV[tk[k - 1].w]) continue;
+      if (nounish && k > 0 && !EXF_LEAD[tk[k - 1].w]) continue;
+      if (cmd) {
+        var before = sent.slice(0, tk[k].i).replace(/\s+$/, "");
+        var cmdSpot = !before || /[¡,:;.!?—–-]$/.test(before);
+        if (cmd === "only" ? !cmdSpot : cmdSpot) continue;
+      }
+      var last = tk[k + fw.length - 1];
+      return { start: tk[k].i, end: last.i + last.n };
+    }
+    return null;
+  }
+  // every sentence the app has, by word (built once, rebuilt when the
+  // collection changes): Temas, then Al oído, then your collection
+  var exfIdx = null, exfIdxSig = "";
+  function exfIndex() {
+    var sig = [(allVerbs || []).length, (allWords || []).length, (allPhrases || []).length, TOPICS.length].join("|");
+    if (exfIdx && exfIdxSig === sig) return exfIdx;
+    var list = [], seen = {}, byWord = {};
+    function add(text, rank) {
+      String(text || "").split(" / ").forEach(function (x) {
+        var tx = x.trim();
+        if (!tx || tx.length > 140 || seen[tx]) return;
+        seen[tx] = true;
+        var id = list.length;
+        list.push({ text: tx, rank: rank });
+        var ws = {};
+        exfTokens(tx).forEach(function (t2) { if (!ws[t2.w]) { ws[t2.w] = true; (byWord[t2.w] || (byWord[t2.w] = [])).push(id); } });
+      });
+    }
+    try { TOPICS.forEach(function (tp) { if (tp.type === "pack") (tp.items || []).forEach(function (it) { add(topicPlain(String(it.es || "")), 1); }); }); } catch (e) {}
+    try { oidoTexts("es").forEach(function (tx) { add(tx, 2); }); } catch (e) {}
+    (allVerbs || []).forEach(function (e) { var d = (e && e.data) || {}; add(d.example, 3); add(d.personal_example, 3); add(d.reflexive_example, 3); });
+    (allWords || []).forEach(function (e) { add(e && e.data && e.data.example, 3); });
+    (allPhrases || []).forEach(function (e) { var d = (e && e.data) || {}; add(d.phrase, 3); add(d.example, 3); });
+    exfIdx = { list: list, byWord: byWord }; exfIdxSig = sig;
+    return exfIdx;
+  }
+  // { text, start, end } for a verb card, or null
+  function verbCardExample(card) {
+    if (!card || card.kind !== "verb") return null;
+    var forms = String(card.backMain || "").split(" / ").map(function (x) { return x.trim(); }).filter(function (x) { return x && x !== "—"; });
+    if (!forms.length) return null;
+    var d = card.data || {}, own = [];
+    // pretérito yo and the vos command spelled alike (pedí, viví)
+    var fk = String(card.formKey || ""), imp = ((d.forms || {}).imperativo || {}).vos || "", pret = (((d.forms || {}).preterito || {}).yo) || "";
+    var cmd = null;
+    if (/^preterito\|yo/.test(fk) && imp && imp === pret) cmd = "not";
+    else if (/^imperativo\|vos/.test(fk) && imp && imp === pret) cmd = "only";
+    [flashExampleText(d, card), d.example, d.personal_example, d.reflexive_example].forEach(function (ex) {
+      String(ex || "").split(" / ").forEach(function (x) { x = x.trim(); if (x && own.indexOf(x) === -1) own.push(x); });
+    });
+    var i, f, hit;
+    for (f = 0; f < forms.length; f++) for (i = 0; i < own.length; i++) if ((hit = exfFind(own[i], forms[f], cmd))) return { text: own[i], start: hit.start, end: hit.end };
+    // a sentence written for this very form (verb-examples, 2026-12-16)
+    var gen = verbExFor(d, card.formKey, card.backMain);
+    if (gen) for (f = 0; f < forms.length; f++) if ((hit = exfFindPlain(gen.es, forms[f]))) return { text: gen.es, start: hit.start, end: hit.end, en: gen.en, written: true };
+    var idx = exfIndex();
+    for (f = 0; f < forms.length; f++) {
+      var fw = exfTokens(forms[f]).map(function (x) { return x.w; });
+      if (!fw.length) continue;
+      // the form's rarest word narrows the search
+      var key = fw.reduce(function (a2, b2) { return (idx.byWord[b2] || []).length < (idx.byWord[a2] || []).length ? b2 : a2; });
+      var cands = (idx.byWord[key] || []).map(function (id) { return idx.list[id]; })
+        .sort(function (a2, b2) { return a2.rank - b2.rank || a2.text.length - b2.text.length; });
+      for (i = 0; i < cands.length; i++) if ((hit = exfFind(cands[i].text, forms[f], cmd))) return { text: cands[i].text, start: hit.start, end: hit.end };
+    }
+    return null;
+  }
+  window.voseaVerbCardExample = function (card) { return verbCardExample(card); }; // tests
+  // the form anywhere in the sentence (a sentence written for that form)
+  function exfFindPlain(sent, form) {
+    var fw = exfTokens(form).map(function (x) { return x.w; }), tk = exfTokens(sent);
+    if (!fw.length) return null;
+    for (var k = 0; k + fw.length <= tk.length; k++) {
+      var ok = true;
+      for (var j = 0; j < fw.length; j++) if (tk[k + j].w !== fw[j]) { ok = false; break; }
+      if (ok) { var last = tk[k + fw.length - 1]; return { start: tk[k].i, end: last.i + last.n }; }
+    }
+    return null;
+  }
+
+  // the card back's example (2026-12-16: its own function, so a sentence
+  // that arrives while the card is on screen can be put in place)
+  function renderFlashBackExample(card) {
+    var vex = card.kind === "verb" ? verbCardExample(card) : null;
+    var ex = card.kind === "verb" ? (vex ? vex.text : "") : flashExampleText(card.data, card);
+    el.flashBackExample.textContent = "";
+    if (vex) {
+      // the card's own form in bold
+      var fb = document.createElement("b");
+      fb.className = "ex-form";
+      fb.textContent = ex.slice(vex.start, vex.end);
+      el.flashBackExample.appendChild(document.createTextNode("\u201C" + ex.slice(0, vex.start)));
+      el.flashBackExample.appendChild(fb);
+      el.flashBackExample.appendChild(document.createTextNode(ex.slice(vex.end) + "\u201D"));
+    } else if (ex) el.flashBackExample.textContent = "\u201C" + ex + "\u201D";
+    el.flashBackExample.classList.add("ex-speak");
+    el.flashBackExample.classList.remove("tts-active");
+    el.flashBackExample.dataset.say = ex;
+    el.flashBackExample.hidden = !ex;
+    if (ex && flashBackOverflows()) el.flashBackExample.hidden = true;
+  }
+
+  // ---- Verb examples: a sentence for every form, written a few cards ahead (2026-12-16) ----
+  // mason: "generate examples for every verb that my wife or I get in a
+  // practice deck … first it generates any verbs in the first 10 that don't
+  // have examples yet. Once we go to the first 5 cards it generates any in
+  // the next 5 … All tenses." And: "If the verb form already matches keep
+  // the example." The sentences live in public.verb_examples (shared, read
+  // directly), written by the verb-examples Edge Function, all forms of a
+  // verb in one request. Nothing is written for a form whose own example
+  // already uses it. Played in Elena / Tomás on a tap, like any example.
+  var verbExMap = {};       // infinitive key -> { formKey: { form_es, es, en } }
+  var verbExLoaded = {};    // infinitive key -> true once read from the table
+  var verbExAsked = {};     // infinitive key -> { formKey: true } for the card forms already queued
+  var verbExInflight = {};  // infinitive key -> { formKey: true } being written right now
+  var verbExFilled = {};    // infinitive key -> true once its other forms are queued (infill)
+  // (2026-12-16, mason: "prioritize the verb forms actually on the cards
+  // first and then let the generator infill while the person is moving
+  // through the deck") two queues: the forms on this deck's cards first
+  // (two at a time), then the rest of each verb, one at a time and only
+  // while nothing on the cards is waiting
+  var verbExQueue = [], verbExFill = [], verbExRunning = 0, verbExFillRunning = 0, verbExStopped = "";
+  var verbExStatus = { written: 0, cached: 0, failed: 0, lastError: "" };
+  function verbExKey(inf) { return String(inf || "").normalize("NFC").trim().toLowerCase().replace(/\s+/g, " "); }
+  function verbExFor(data, formKey, formEs) {
+    var m = verbExMap[verbExKey(data && data.infinitive)];
+    var r = m && m[formKey];
+    return r && r.es && (!formEs || r.form_es === formEs) ? r : null;
+  }
+  // the verb's own example sentences, for "already matches"
+  function verbOwnSentences(data) {
+    var out = [];
+    [data.example, data.personal_example, data.reflexive_example].forEach(function (ex) {
+      String(ex || "").split(" / ").forEach(function (x) { x = x.trim(); if (x) out.push(x); });
+    });
+    return out;
+  }
+  // the forms of a verb that still need a sentence (only `keys`, if given)
+  function verbExNeeded(data, keys) {
+    var own = verbOwnSentences(data), busy = verbExInflight[verbExKey(data.infinitive)] || {};
+    return verbFormEntries(data).filter(function (e) {
+      if (keys && !keys[e.key]) return false;
+      if (busy[e.key]) return false;
+      if (verbExFor(data, e.key, e.es)) return false;
+      return !String(e.es).split(" / ").some(function (alt) { return own.some(function (s2) { return exfFindPlain(s2, alt); }); });
+    });
+  }
+  function verbExLoad(keys) {
+    keys = keys.filter(function (k) { return k && !verbExLoaded[k]; });
+    if (!keys.length || !currentUser) return Promise.resolve();
+    keys.forEach(function (k) { verbExLoaded[k] = true; });
+    return Promise.resolve(supabaseClient.from("verb_examples").select("infinitive_key,form_key,form_es,es,en").in("infinitive_key", keys)).then(function (res) {
+      if (!res || res.error) { if (res && res.error) verbExStatus.lastError = res.error.message; return; }
+      (res.data || []).forEach(function (r) {
+        var m = verbExMap[r.infinitive_key] || (verbExMap[r.infinitive_key] = {});
+        m[r.form_key] = { form_es: r.form_es, es: r.es, en: r.en || "" };
+      });
+    }, function () {});
+  }
+  function verbExRefreshCard() {
+    var card = flashDeck[flashIndex];
+    if (card && card.kind === "verb" && !el.flashOverlay.hidden) renderFlashBackExample(card);
+  }
+  function verbExWrite(data, keys) {
+    var key = verbExKey(data.infinitive), need = verbExNeeded(data, keys);
+    if (!need.length) return Promise.resolve();
+    var busy = verbExInflight[key] || (verbExInflight[key] = {});
+    need.forEach(function (e2) { busy[e2.key] = true; });
+    function done() { need.forEach(function (e2) { delete busy[e2.key]; }); }
+    var en = data.forms_en || {};
+    var body = {
+      infinitive: data.infinitive,
+      definition: data.definition || "",
+      personalDefinition: data.gustar_like ? verbUseDefinition(data, true) : "",
+      reflexiveDefinition: hasReflexiveUse(data) ? (data.reflexive_definition || "") : "",
+      forms: need.map(function (e2) { return { key: e2.key, es: e2.es, slot: e2.slot, en: en[e2.key] || "" }; })
+    };
+    var t0 = Date.now();
+    return supabaseClient.functions.invoke("verb-examples", { body: body }).then(function (res) {
+      done();
+      var d = res && res.data;
+      if (res && res.error) {
+        var st = res.error.context && res.error.context.status;
+        if (st === 429) verbExStopped = "daily_limit";
+        else if (st === 404) verbExStopped = "not_deployed";
+        verbExStatus.failed++; verbExStatus.lastError = (st ? "HTTP " + st : "") + " " + (res.error.message || "");
+        return;
+      }
+      var m = verbExMap[key] || (verbExMap[key] = {});
+      var byKey = {};
+      need.forEach(function (e2) { byKey[e2.key] = e2.es; });
+      Object.keys((d && d.examples) || {}).forEach(function (k) {
+        var x = d.examples[k];
+        if (x && x.es) m[k] = { form_es: byKey[k] || (m[k] && m[k].form_es) || "", es: x.es, en: x.en || "" };
+      });
+      verbExStatus.written += (d && d.generated) || 0; verbExStatus.cached += (d && d.cached) || 0;
+      console.info("[verb-examples] " + data.infinitive + (keys ? " (deck forms)" : " (infill)") + ": " + Object.keys((d && d.examples) || {}).length + "/" + need.length + " forms in " + (Date.now() - t0) + " ms (" + ((d && d.generated) || 0) + " written)");
+      verbExRefreshCard();
+    }, function (err) { done(); verbExStatus.failed++; verbExStatus.lastError = (err && err.message) || String(err); });
+  }
+  function verbExPump() {
+    if (verbExStopped) return;
+    // the deck's forms first, two at a time
+    while (verbExRunning < 2 && verbExQueue.length) {
+      var job = verbExQueue.shift();
+      verbExRunning++;
+      (function (j) {
+        verbExWrite(j.data, j.keys).then(function () {
+          verbExRunning--;
+          verbExQueueFill(j.data);
+          verbExPump();
+        }, function () { verbExRunning--; verbExPump(); });
+      })(job);
+    }
+    // the rest of each verb, one at a time, only while the deck's forms wait for nothing
+    if (!verbExQueue.length && !verbExRunning && !verbExFillRunning && verbExFill.length) {
+      var data = verbExFill.shift();
+      verbExFillRunning++;
+      verbExWrite(data, null).then(function () { verbExFillRunning--; verbExPump(); }, function () { verbExFillRunning--; verbExPump(); });
+    }
+  }
+  function verbExQueueFill(data) {
+    var k = verbExKey(data.infinitive);
+    if (verbExFilled[k]) return;
+    verbExFilled[k] = true;
+    if (verbExNeeded(data).length) verbExFill.push(data);
+  }
+  // the cards up to 10 ahead, in steps of 5 (cards 1–10 at the start, up
+  // to 15 at card 6, 20 at card 11…): their forms are written first, verb
+  // by verb; the rest of each verb follows as infill
+  function verbExAhead() {
+    if (!currentUser || verbExStopped || !flashDeck || !flashDeck.length || flashIndex < 0) return;
+    var upTo = Math.min(flashDeck.length, Math.floor(flashIndex / 5) * 5 + 10);
+    var byVerb = {}, order = [];
+    for (var i = 0; i < upTo; i++) {
+      var c = flashDeck[i];
+      if (!c || c.kind !== "verb" || !c.data || !c.data.infinitive || !c.formKey) continue;
+      var k = verbExKey(c.data.infinitive), asked = verbExAsked[k] || (verbExAsked[k] = {});
+      if (asked[c.formKey]) continue;
+      asked[c.formKey] = true;
+      if (!byVerb[k]) { byVerb[k] = { data: c.data, keys: {} }; order.push(k); }
+      byVerb[k].keys[c.formKey] = true;
+    }
+    if (!order.length) return;
+    verbExLoad(order).then(function () {
+      verbExRefreshCard();
+      order.forEach(function (k) {
+        var j = byVerb[k];
+        if (verbExNeeded(j.data, j.keys).length) verbExQueue.push(j);
+        else verbExQueueFill(j.data); // its cards are covered: on to infill
+      });
+      verbExPump();
+    });
+  }
+  window.voseaVerbEx = function () { return { map: verbExMap, status: verbExStatus, stopped: verbExStopped, queue: verbExQueue.length, fill: verbExFill.length, asked: Object.keys(verbExAsked), filled: Object.keys(verbExFilled) }; }; // tests
 
   function flashExampleText(data, card) {
     if (card && card.kind === "verb" && data && card.reflexiveUse) return reflexiveUseExample(data);

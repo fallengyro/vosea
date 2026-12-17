@@ -4243,3 +4243,31 @@ commit;
 -- ===========================================================================
 
 alter table public.voice_units add column if not exists texts jsonb;
+
+-- ===========================================================================
+-- 2026-12-16 — an example sentence for every verb form (commit 231)
+-- ===========================================================================
+-- mason: "generate examples for every verb that my wife or I get in a
+-- practice deck … only do them in stages … All tenses." One row per verb
+-- form: the sentence (and its English) the verb-examples Edge Function
+-- wrote for it, shared by every account like verb_gloss_canon. Everyone
+-- signed in can read it; only the function (service role) writes it.
+-- Safe to run twice.
+-- ===========================================================================
+
+create table if not exists public.verb_examples (
+  infinitive_key text not null check (char_length(infinitive_key) <= 80),
+  form_key text not null check (char_length(form_key) <= 40),
+  form_es text not null default '' check (char_length(form_es) <= 80),
+  es text not null check (char_length(es) <= 200),
+  en text not null default '' check (char_length(en) <= 200),
+  model text not null default '',
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  primary key (infinitive_key, form_key)
+);
+alter table public.verb_examples enable row level security;
+drop policy if exists "read all" on public.verb_examples;
+create policy "read all" on public.verb_examples for select to authenticated using (true);
+revoke all on public.verb_examples from anon;
+grant select on public.verb_examples to authenticated;
