@@ -1125,6 +1125,10 @@
       el_mine_note: "Tus propias líneas (una escena oculta en escenas.js): sus tarjetas suenan con esta voz cuando están hechas.",
       el_mine_go: "Generar Mis líneas (≈ {k} créditos)",
       ex_play_aria: "Escuchar: {s}",
+      auth_log_title: "Sesión en este dispositivo",
+      auth_log_note: "Lo último que pasó con tu sesión acá. «menu_sign_out» es cuando cerraste sesión vos; un «SIGNED_OUT» sin eso, o un «open» sin sesión guardada, es lo que te hizo volver a entrar.",
+      auth_log_none: "Todavía no hay nada anotado.",
+      auth_log_offline: "sin conexión",
       el_pal_title: "Vocabulario",
       el_pal_note: "Tus palabras (y las de las listas activas) en Valeria y Agustín. Una palabra sola a veces sale con una entonación rara: probá primero un grupo y escuchalo en las fichas.",
       el_pal_go: "Generar Vocabulario (≈ {k} créditos)",
@@ -2623,6 +2627,10 @@
       el_mine_note: "Your own lines (a hidden scene in escenas.js): their cards play in this voice once they're made.",
       el_mine_go: "Generate My lines (≈ {k} credits)",
       ex_play_aria: "Listen: {s}",
+      auth_log_title: "Session on this device",
+      auth_log_note: "What last happened with your session here. «menu_sign_out» is you signing out; a «SIGNED_OUT» without it, or an «open» with no saved session, is what made you log in again.",
+      auth_log_none: "Nothing recorded yet.",
+      auth_log_offline: "offline",
       el_pal_title: "Vocabulary",
       el_pal_note: "Your words (and those of the lists you have on) in Valeria and Agustín. A word on its own sometimes comes out with an odd intonation: try one group first and listen to it on the item sheets.",
       el_pal_go: "Generate Vocabulary (≈ {k} credits)",
@@ -3622,8 +3630,30 @@
     }, function () { el.acctMenuUsage.hidden = true; });
   }
 
+  // Uso: the sign-in log of this device (see authLog)
+  function renderAuthLogBox() {
+    var host = document.getElementById("usage-auth");
+    if (!host && el.usageEleven && el.usageEleven.parentNode) {
+      host = document.createElement("div"); host.id = "usage-auth";
+      el.usageEleven.parentNode.insertBefore(host, el.usageEleven.nextSibling);
+    }
+    if (!host) return;
+    host.textContent = "";
+    var sec = usageSection(t("auth_log_title"));
+    sec.appendChild(uNode("p", "usage-note", t("auth_log_note")));
+    var rows = authLogRead().slice(-12).reverse();
+    if (!rows.length) sec.appendChild(uNode("p", "usage-note", t("auth_log_none")));
+    var ul = uNode("ul", "auth-log");
+    rows.forEach(function (r) {
+      var when = new Date(r.t).toLocaleString(currentLang === "es" ? "es-AR" : "en-US", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+      ul.appendChild(uNode("li", "", when + " · " + r.ev + (r.x ? " (" + r.x + ")" : "") + (r.on ? "" : " · " + t("auth_log_offline")) + (r.vis && r.vis !== "visible" ? " · " + r.vis : "")));
+    });
+    sec.appendChild(ul);
+    host.appendChild(sec);
+  }
   function openUsage() {
     el.usageOverlay.hidden = false;
+    renderAuthLogBox();
     renderUsage();
     renderWarm();
     renderR2();
@@ -6661,7 +6691,7 @@
   // the page, the console says which ones, and the page fetches a fresh copy
   // of itself once (VOSEA_BUILD has to match index.html's vosea-build meta;
   // both go up with sw.js's CACHE_NAME).
-  var VOSEA_BUILD = "247";
+  var VOSEA_BUILD = "248";
   var elMissing = [];
   Object.keys(el).forEach(function (k) {
     if (el[k]) return;
@@ -25516,10 +25546,24 @@
     });
   }
 
+  // (2026-12-16, mason: "after i log in … it briefly loads a version that
+  // has no content, and then briefly another version that has some content,
+  // and then finally shows my version of the hoy page") the cover only ran
+  // when the app opened; signing in from the login screen loaded in plain
+  // view. Now it comes back for that sign-in too.
+  function bootRestart() {
+    var b = el.bootScreen;
+    if (!b || !bootDone) return;
+    bootDone = false;
+    b.classList.remove("is-done");
+    b.hidden = false;
+  }
   function renderAuthState() {
     var uid = currentUser ? currentUser.id : null;
     if (uid === authUid) { if (currentUser) el.acctMenuEmail.textContent = currentUser.email || ""; return; }
+    var wasSignedOut = authUid === null;
     authUid = uid;
+    if (currentUser && wasSignedOut) bootRestart();
     if (currentUser) {
       el.authScreen.hidden = true;
       el.appScreen.hidden = false;
@@ -25694,13 +25738,31 @@
   // Signing in is set up before the wiring below (2026-10-12), so nothing
   // further down can ever leave you stuck on the login screen. Both answer
   // asynchronously, after the rest of this file has run.
+  // Sign-in log, this device (2026-12-16, mason: "it has been making me log
+  // in more frequently"). The app only signs out from the menu; anything
+  // else is Supabase dropping the session (a failed renewal) or the phone
+  // clearing storage. The last 30 events go to localStorage and Uso shows
+  // them, so the next unexpected login says what happened before it.
+  var AUTH_LOG_KEY = "vosea-auth-log";
+  function authLog(ev, extra) {
+    try {
+      var a = JSON.parse(localStorage.getItem(AUTH_LOG_KEY) || "[]");
+      if (!Array.isArray(a)) a = [];
+      a.push({ t: Date.now(), ev: ev, on: navigator.onLine !== false, vis: document.visibilityState || "", x: extra || "" });
+      localStorage.setItem(AUTH_LOG_KEY, JSON.stringify(a.slice(-30)));
+    } catch (e) {}
+  }
+  function authLogRead() { try { var a = JSON.parse(localStorage.getItem(AUTH_LOG_KEY) || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+  window.voseaAuthLog = authLogRead; // tests
   supabaseClient.auth.onAuthStateChange(function (_event, session) {
+    if (_event !== "INITIAL_SESSION") authLog(_event, session ? "" : "no session");
     currentUser = session ? session.user : null;
     renderAuthState();
     practiceFlush();
     refreshPracticeViews();
   });
   supabaseClient.auth.getSession().then(function (res) {
+    authLog("open", (res.data && res.data.session) ? "signed in" : (res.error ? "error: " + res.error.message : "no saved session"));
     currentUser = (res.data && res.data.session) ? res.data.session.user : null;
     renderAuthState();
     practiceFlush();
@@ -25774,6 +25836,7 @@
   if (usageX) usageX.addEventListener("click", closeUsage);
   el.acctMenuLogout.addEventListener("click", function () {
     closeAcctMenu();
+    authLog("menu_sign_out");
     pushBeforeSignOut().then(function () { supabaseClient.auth.signOut(); });
   });
   // Only this one document-level listener is needed for the outside-click

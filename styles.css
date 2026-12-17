@@ -3478,3 +3478,6 @@ body.has-col-fab #verbs-panel, body.has-col-fab #words-panel, body.has-col-fab #
 .el-made { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
 .el-made-w { position: relative; cursor: pointer; }
 .el-made-msg:empty { display: none; }
+/* Uso: sign-in log of this device (2026-12-16) */
+.auth-log { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; color: var(--ink-soft); }
+.auth-log li { margin: 2px 0; }
